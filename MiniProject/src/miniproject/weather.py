@@ -23,7 +23,7 @@ class Location:
 
 @dataclass
 class Weather:
-    temperature: float
+    temperature:float
     wind_speed: float
 
 
@@ -44,4 +44,27 @@ def get_location(city: str) -> Location:
         country=str(first.get("country", "Unknown")),
         latitude=float(first["latitude"]),
         longitude=float(first["longitude"]),
+    ) 
+def get_weather(location: Location) -> Weather:
+    """Get the current temperature and wind speed for a location."""
+    params: dict[str, str | float] = {
+        "latitude": location.latitude,
+        "longitude": location.longitude,
+        "current": "temperature_2m,wind_speed_10m",
+    }
+    response = requests.get(FORECAST_URL, params=params, timeout=TIMEOUT_SECONDS)
+    response.raise_for_status()
+    current = response.json()["current"]
+    return Weather(
+        temperature=float(current["temperature_2m"]),
+        wind_speed=float(current["wind_speed_10m"]),
     )
+
+
+def format_report(location: Location, weather: Weather) -> str:
+    """Build the text shown to the user."""
+    return (
+        f"{location.name}, {location.country}\n"
+        f"Temperature: {weather.temperature} °C\n"
+        f"Wind: {weather.wind_speed} km/h"
+    )  
