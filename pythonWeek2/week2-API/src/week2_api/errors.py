@@ -12,4 +12,4 @@ class NotFoundError(AppError):
 
 
 class ConflictError(AppError):
-    """The request is valid but breaks a business rule."""
+    """The request is valid but breaks a business rule.""" 
