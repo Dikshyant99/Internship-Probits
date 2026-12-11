@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 # every test automatically, without each test asking for it.
 def empty_store()->None:
     """start every test with new data"""
+    print("Empty store is running")
     store.reset()
 
 @pytest.fixture

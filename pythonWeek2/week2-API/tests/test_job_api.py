@@ -8,7 +8,7 @@ NEW_JOB={
     
 }
 
-def create_job(client:TestClient,title:str)->dict[str,Any]:
+def create_job(*, client:TestClient, title:str)->dict[str,Any]:
     """Helper: create a job through the API and return its JSON."""
     response=client.post("/jobs",json={**NEW_JOB,"title":title})
     assert response.status_code==201

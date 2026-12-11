@@ -13,12 +13,12 @@ app = FastAPI(title="ATS API")
 # ---------- Errors: every error has the same JSON shape ----------
 
 
-def error_body(code: str, message: str) -> dict[str, dict[str, str]]:
+def error_body(*, code: str, message: str) -> dict[str, dict[str, str]]:
     """Build the error JSON: {"error": {"code": ..., "message": ...}}."""
     return {"error": {"code": code, "message": message}}
 
 
-def status_for(exc: AppError) -> int:
+def status_for(*, exc: AppError) -> int:
     """Decide the HTTP status for a business error. Only this file knows HTTP."""
     if isinstance(exc, NotFoundError):
         return 404
@@ -31,7 +31,8 @@ def status_for(exc: AppError) -> int:
 # Decorator: "when the business logic raises any AppError, run the function below."
 async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
-        status_code=status_for(exc), content=error_body(exc.code, exc.message)
+        status_code=status_for(exc=exc),
+        content=error_body(code=exc.code, message=exc.message),
     )
 
 
@@ -46,7 +47,7 @@ async def handle_validation_error(
         for err in exc.errors()
     ]
     return JSONResponse(
-        status_code=422, content=error_body("validation_error", "; ".join(problems))
+        status_code=422, content=error_body(code="validation_error", message="; ".join(problems)),
     )
 
 
@@ -57,7 +58,7 @@ async def handle_http_error(
     request: Request, exc: StarletteHTTPException
 ) -> JSONResponse:
     return JSONResponse(
-        status_code=exc.status_code, content=error_body("http_error", str(exc.detail))
+        status_code=exc.status_code, content=error_body(code="http_error", message=str(exc.detail)),
     )
 
 
@@ -66,30 +67,31 @@ async def handle_http_error(
 
 @app.get("/jobs")
 # Decorator: "when a client sends GET /jobs, run the function below."
-def list_jobs(status: JobStatus | None = None) -> list[Job]:
-    return jobs_service.list_jobs(status)
+def list_jobs(*, status: JobStatus | None = None) -> list[Job]:
+    return jobs_service.list_jobs(status=status)
 
 
 @app.get("/jobs/{job_id}")
 # Decorator: "when a client sends GET /jobs/<number>, run the function below."
-def get_job(job_id: int) -> Job:
-    return jobs_service.get_job(job_id)
+def get_job(*, job_id: int) -> Job:
+    return jobs_service.get_job(job_id=job_id)
 
 
 @app.post("/jobs", status_code=201)
 # Decorator: "when a client sends POST /jobs, run the function below. Answer 201."
-def create_job(data: JobCreate) -> Job:
-    return jobs_service.create_job(data)
+def create_job(*, data: JobCreate) -> Job:
+    return jobs_service.create_job(data=data)
 
 
 @app.patch("/jobs/{job_id}")
 # Decorator: "when a client sends PATCH /jobs/<number>, run the function below."
-def update_job(job_id: int, changes: JobUpdate) -> Job:
-    return jobs_service.update_job(job_id, changes)
+def update_job(*, job_id: int, changes: JobUpdate) -> Job:
+    return jobs_service.update_job(job_id=job_id, changes=changes)
 
 
 @app.delete("/jobs/{job_id}", status_code=204)
 # Decorator: "when a client sends DELETE /jobs/<number>, run the function below.
 # Answer 204 with no body."
-def delete_job(job_id: int) -> None:
-    jobs_service.delete_job(job_id)
+def delete_job(*, job_id: int) -> None:
+    jobs_service.delete_job(job_id=job_id)
+    
