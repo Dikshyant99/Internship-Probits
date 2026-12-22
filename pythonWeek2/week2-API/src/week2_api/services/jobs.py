@@ -38,3 +38,4 @@ def delete_job(*, job_id: int) -> None:
     """Delete a job. Raise NotFoundError if it does not exist."""
     get_job(job_id=job_id)
     del store.jobs[job_id]
+    

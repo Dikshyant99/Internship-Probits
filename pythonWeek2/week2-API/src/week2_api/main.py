@@ -4,8 +4,9 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from week2_api.errors import AppError, ConflictError, NotFoundError
-from week2_api.models import Job, JobCreate, JobStatus, JobUpdate
+from week2_api.models import Candidate, CandidateCreate, CandidateUpdate, Job, JobCreate, JobStatus, JobUpdate
 from week2_api.services import jobs as jobs_service
+from week2_api.services import candidate as candidates_service
 
 app = FastAPI(title="ATS API")
 
@@ -95,3 +96,29 @@ def update_job(*, job_id: int, changes: JobUpdate) -> Job:
 def delete_job(*, job_id: int) -> None:
     jobs_service.delete_job(job_id=job_id)
     
+#candidates
+@app.get("/candidates")
+def list_candidates()->list[Candidate] :
+    return candidates_service.list_candidates()
+    
+
+@app.get("/candidates/{candidate_id}")
+def get_candidate(*, candidate_id: int) -> Candidate:
+    return candidates_service.get_candidate(candidate_id=candidate_id)
+
+
+@app.post("/candidates", status_code=201)
+def create_candidate(*, data: CandidateCreate) -> Candidate:
+    return candidates_service.create_candidate(data=data)
+
+
+@app.patch("/candidates/{candidate_id}")
+def update_candidate(*, candidate_id: int, changes: CandidateUpdate) -> Candidate:
+    return candidates_service.update_candidate(candidate_id=candidate_id, changes=changes)
+
+@app.delete("/candidates/{candidate_id}", status_code=204)
+# Decorator: "when a client sends DELETE /candidates/<number>, run the function below.
+# Answer 204 with no body."
+def delete_candidate(*, candidate_id: int) -> None:
+    candidates_service.delete_candidate(candidate_id=candidate_id)
+
