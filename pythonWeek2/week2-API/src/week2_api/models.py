@@ -1,5 +1,6 @@
 from enum import Enum
-from pydantic import BaseModel, Field,EmailStr
+
+from pydantic import BaseModel, EmailStr, Field
 
 
 class JobStatus(str, Enum):
@@ -32,6 +33,8 @@ class Job(BaseModel):
     description: str
     location: str
     status: JobStatus
+
+
 class CandidateCreate(BaseModel):
     """What the client sends to register a candidate"""
 
@@ -55,3 +58,34 @@ class Candidate(BaseModel):
     name: str
     email: EmailStr
     profile: str
+
+
+class Stage(str, Enum):
+    APPLIED = "applied"
+    SCREENING = "screening"
+    INTERVIEW = "interview"
+    OFFER = "offer"
+    HIRED = "hired"
+    REJECTED = "rejected"
+
+
+class ApplicationCreate(BaseModel):
+    """What the client sends to apply for a job"""
+
+    job_id: int
+    candidate_id: int
+
+
+class ApplicationUpdate(BaseModel):
+    """What the client sends to move an application to a new stage"""
+
+    stage: Stage
+
+
+class Application(BaseModel):
+    """An application as the API returns it"""
+
+    id: int
+    job_id: int
+    candidate_id: int
+    stage: Stage

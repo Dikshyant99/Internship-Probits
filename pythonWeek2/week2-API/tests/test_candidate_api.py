@@ -14,7 +14,9 @@ def create_candidate(
     *, client: TestClient, name: str = "Sita Sharma", email: str = "sita@example.com"
 ) -> dict[str, Any]:
     """Helper: create a candidate through the API and return its JSON."""
-    response = client.post("/candidates", json={**NEW_CANDIDATE, "name": name, "email": email})
+    response = client.post(
+        "/candidates", json={**NEW_CANDIDATE, "name": name, "email": email}
+    )
     assert response.status_code == 201
     data: dict[str, Any] = response.json()
     return data
@@ -45,7 +47,9 @@ def test_create_candidate_missing_email_returns_422(client: TestClient) -> None:
 
 
 def test_create_candidate_invalid_email_returns_422(client: TestClient) -> None:
-    response = client.post("/candidates", json={**NEW_CANDIDATE, "email": "not-an-email"})
+    response = client.post(
+        "/candidates", json={**NEW_CANDIDATE, "email": "not-an-email"}
+    )
     assert_error(response=response, status=422, code="validation_error")
 
 
@@ -61,7 +65,9 @@ def test_create_candidate_name_too_long_returns_422(client: TestClient) -> None:
 
 def test_create_candidate_duplicate_email_returns_409(client: TestClient) -> None:
     create_candidate(client=client)
-    response = client.post("/candidates", json={**NEW_CANDIDATE, "name": "Other Person"})
+    response = client.post(
+        "/candidates", json={**NEW_CANDIDATE, "name": "Other Person"}
+    )
     assert_error(response=response, status=409, code="email_taken")
 
 
@@ -117,19 +123,26 @@ def test_update_candidate_is_saved(client: TestClient) -> None:
         f"/candidates/{candidate['id']}", json={"profile": "Senior developer"}
     )
     assert patch_response.status_code == 200
-    assert client.get(f"/candidates/{candidate['id']}").json()["profile"] == "Senior developer"
+    assert (
+        client.get(f"/candidates/{candidate['id']}").json()["profile"]
+        == "Senior developer"
+    )
 
 
 def test_update_candidate_can_keep_own_email(client: TestClient) -> None:
     candidate = create_candidate(client=client)
-    response = client.patch(f"/candidates/{candidate['id']}", json={"email": candidate["email"]})
+    response = client.patch(
+        f"/candidates/{candidate['id']}", json={"email": candidate["email"]}
+    )
     assert response.status_code == 200
 
 
 def test_update_candidate_to_taken_email_returns_409(client: TestClient) -> None:
     create_candidate(client=client, name="A", email="a@example.com")
     second = create_candidate(client=client, name="B", email="b@example.com")
-    response = client.patch(f"/candidates/{second['id']}", json={"email": "a@example.com"})
+    response = client.patch(
+        f"/candidates/{second['id']}", json={"email": "a@example.com"}
+    )
     assert_error(response=response, status=409, code="email_taken")
 
 
@@ -140,7 +153,9 @@ def test_update_missing_candidate_returns_404(client: TestClient) -> None:
 
 def test_update_candidate_invalid_email_returns_422(client: TestClient) -> None:
     candidate = create_candidate(client=client)
-    response = client.patch(f"/candidates/{candidate['id']}", json={"email": "not-an-email"})
+    response = client.patch(
+        f"/candidates/{candidate['id']}", json={"email": "not-an-email"}
+    )
     assert_error(response=response, status=422, code="validation_error")
 
 

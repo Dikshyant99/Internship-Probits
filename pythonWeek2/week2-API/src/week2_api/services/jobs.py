@@ -1,4 +1,4 @@
-from week2_api.errors import NotFoundError
+from week2_api.errors import ConflictError, NotFoundError
 from week2_api.models import Job, JobCreate, JobStatus, JobUpdate
 from week2_api.store import store
 
@@ -37,5 +37,9 @@ def update_job(*, job_id: int, changes: JobUpdate) -> Job:
 def delete_job(*, job_id: int) -> None:
     """Delete a job. Raise NotFoundError if it does not exist."""
     get_job(job_id=job_id)
+
+    if any(app.job_id == job_id for app in store.applications.values()):
+        raise ConflictError(
+            code="job_has_applications", message=f"Job {job_id} has applications"
+        )
     del store.jobs[job_id]
-    

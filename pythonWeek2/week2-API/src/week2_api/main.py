@@ -4,9 +4,21 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from week2_api.errors import AppError, ConflictError, NotFoundError
-from week2_api.models import Candidate, CandidateCreate, CandidateUpdate, Job, JobCreate, JobStatus, JobUpdate
-from week2_api.services import jobs as jobs_service
+from week2_api.models import (
+    Application,
+    ApplicationCreate,
+    ApplicationUpdate,
+    Candidate,
+    CandidateCreate,
+    CandidateUpdate,
+    Job,
+    JobCreate,
+    JobStatus,
+    JobUpdate,
+)
+from week2_api.services import application as applications_service
 from week2_api.services import candidate as candidates_service
+from week2_api.services import jobs as jobs_service
 
 app = FastAPI(title="ATS API")
 
@@ -48,7 +60,8 @@ async def handle_validation_error(
         for err in exc.errors()
     ]
     return JSONResponse(
-        status_code=422, content=error_body(code="validation_error", message="; ".join(problems)),
+        status_code=422,
+        content=error_body(code="validation_error", message="; ".join(problems)),
     )
 
 
@@ -59,7 +72,8 @@ async def handle_http_error(
     request: Request, exc: StarletteHTTPException
 ) -> JSONResponse:
     return JSONResponse(
-        status_code=exc.status_code, content=error_body(code="http_error", message=str(exc.detail)),
+        status_code=exc.status_code,
+        content=error_body(code="http_error", message=str(exc.detail)),
     )
 
 
@@ -95,12 +109,15 @@ def update_job(*, job_id: int, changes: JobUpdate) -> Job:
 # Answer 204 with no body."
 def delete_job(*, job_id: int) -> None:
     jobs_service.delete_job(job_id=job_id)
-    
-#candidates
+
+
+# ---------- Candidates ----------
+
+
 @app.get("/candidates")
-def list_candidates()->list[Candidate] :
+def list_candidates() -> list[Candidate]:
     return candidates_service.list_candidates()
-    
+
 
 @app.get("/candidates/{candidate_id}")
 def get_candidate(*, candidate_id: int) -> Candidate:
@@ -114,7 +131,10 @@ def create_candidate(*, data: CandidateCreate) -> Candidate:
 
 @app.patch("/candidates/{candidate_id}")
 def update_candidate(*, candidate_id: int, changes: CandidateUpdate) -> Candidate:
-    return candidates_service.update_candidate(candidate_id=candidate_id, changes=changes)
+    return candidates_service.update_candidate(
+        candidate_id=candidate_id, changes=changes
+    )
+
 
 @app.delete("/candidates/{candidate_id}", status_code=204)
 # Decorator: "when a client sends DELETE /candidates/<number>, run the function below.
@@ -122,3 +142,27 @@ def update_candidate(*, candidate_id: int, changes: CandidateUpdate) -> Candidat
 def delete_candidate(*, candidate_id: int) -> None:
     candidates_service.delete_candidate(candidate_id=candidate_id)
 
+
+# ---------- Applications ----------
+
+
+@app.post("/applications", status_code=201)
+def create_application(*, data: ApplicationCreate) -> Application:
+    return applications_service.create_application(data=data)
+
+
+@app.get("/applications/{application_id}")
+def get_application(*, application_id: int) -> Application:
+    return applications_service.get_application(application_id=application_id)
+
+
+@app.patch("/applications/{application_id}")
+def move_application(*, application_id: int, changes: ApplicationUpdate) -> Application:
+    return applications_service.move_application(
+        application_id=application_id, changes=changes
+    )
+
+
+@app.get("/jobs/{job_id}/applications")
+def list_applications_for_job(*, job_id: int) -> list[Application]:
+    return applications_service.list_applications_for_job(job_id=job_id)

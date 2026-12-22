@@ -1,55 +1,62 @@
 from typing import Any
+
 from fastapi.testclient import TestClient
 from httpx import Response
 
-
-NEW_JOB={
+NEW_JOB = {
     "title": "Backend Engineer",
     "description": "Build APIs",
     "location": "Kathmandu",
-    
 }
 
-def create_job(*, client: TestClient, title: str = "Backend Engineer") -> dict[str, Any]:
+
+def create_job(
+    *, client: TestClient, title: str = "Backend Engineer"
+) -> dict[str, Any]:
     """Helper: create a job through the API and return its JSON."""
-    response=client.post("/jobs",json={**NEW_JOB,"title":title})
-    assert response.status_code==201
-    data:dict[str,Any]=response.json()
+    response = client.post("/jobs", json={**NEW_JOB, "title": title})
+    assert response.status_code == 201
+    data: dict[str, Any] = response.json()
     return data
 
-def assert_error(*,response:Response,status:int,code:str)->None:
-    """Helper: check the status and that the body has our error shape."""
-    assert response.status_code==status
-    body=response.json()
-    assert body["error"]["code"]==code
-    assert isinstance(body["error"]["message"],str)
-    
-    
-#Testing
-def test_create_job_returns_201_open_job(client:TestClient)->None:
-    response=client.post("/jobs",json=NEW_JOB)
-    assert response.status_code==201
-    assert response.json()=={**NEW_JOB,"id":1,"status":"open"}
 
-def test_create_job_ignores_the_status_sent_by_client(client:TestClient)->None:
-    response=client.post("/jobs",json=NEW_JOB)
-    assert response.status_code==201
-    assert response.json()["status"]=="open"
-    
-def test_create_job_missing_title_returns_422(client:TestClient)->None:
-    body={"description": "Build APIs", "location": "Kathmandu"}
-    response=client.post("/jobs",json=body)
+def assert_error(*, response: Response, status: int, code: str) -> None:
+    """Helper: check the status and that the body has our error shape."""
+    assert response.status_code == status
+    body = response.json()
+    assert body["error"]["code"] == code
+    assert isinstance(body["error"]["message"], str)
+
+
+# Testing
+def test_create_job_returns_201_open_job(client: TestClient) -> None:
+    response = client.post("/jobs", json=NEW_JOB)
+    assert response.status_code == 201
+    assert response.json() == {**NEW_JOB, "id": 1, "status": "open"}
+
+
+def test_create_job_ignores_the_status_sent_by_client(client: TestClient) -> None:
+    response = client.post("/jobs", json=NEW_JOB)
+    assert response.status_code == 201
+    assert response.json()["status"] == "open"
+
+
+def test_create_job_missing_title_returns_422(client: TestClient) -> None:
+    body = {"description": "Build APIs", "location": "Kathmandu"}
+    response = client.post("/jobs", json=body)
     assert_error(response=response, status=422, code="validation_error")
     assert "title" in response.json()["error"]["message"]
-    
+
+
 def test_create_job_empty_title_returns_422(client: TestClient) -> None:
-    response=client.post("/jobs",json={**NEW_JOB,"title":""})
-    assert_error(response=response,status=422,code="validation_error")
-    
-def test_create_job_title_returns_too_long(client:TestClient)->None:
-    response=client.post("/jobs",json={**NEW_JOB,"title":"x"*101})
-    assert_error(response=response,status=422,code="validation_error")
-    
+    response = client.post("/jobs", json={**NEW_JOB, "title": ""})
+    assert_error(response=response, status=422, code="validation_error")
+
+
+def test_create_job_title_returns_too_long(client: TestClient) -> None:
+    response = client.post("/jobs", json={**NEW_JOB, "title": "x" * 101})
+    assert_error(response=response, status=422, code="validation_error")
+
 
 # ---------- List ----------
 
@@ -70,7 +77,9 @@ def test_list_jobs_returns_all_jobs(client: TestClient) -> None:
 def test_list_jobs_filter_by_status(client: TestClient) -> None:
     open_job = create_job(client=client, title="A")
     closed_job = create_job(client=client, title="B")
-    patch_response = client.patch(f"/jobs/{closed_job['id']}", json={"status": "closed"})
+    patch_response = client.patch(
+        f"/jobs/{closed_job['id']}", json={"status": "closed"}
+    )
     assert patch_response.status_code == 200
 
     response = client.get("/jobs", params={"status": "open"})
@@ -171,12 +180,3 @@ def test_unknown_url_returns_404_in_error_shape(client: TestClient) -> None:
 def test_wrong_method_returns_405_in_error_shape(client: TestClient) -> None:
     response = client.put("/jobs/1", json=NEW_JOB)
     assert_error(response=response, status=405, code="http_error")
-    
-    
-     
-
-    
-    
-
-    
-    

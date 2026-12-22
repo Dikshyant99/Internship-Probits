@@ -22,7 +22,8 @@ def check_email_is_free(*, email: str, ignore_id: int | None = None) -> None:
     for candidate in store.candidates.values():
         if candidate.email == email and candidate.id != ignore_id:
             raise ConflictError(
-                code="email_taken", message=f"A candidate with email {email} already exists"
+                code="email_taken",
+                message=f"A candidate with email {email} already exists",
             )
 
 
@@ -44,7 +45,14 @@ def update_candidate(*, candidate_id: int, changes: CandidateUpdate) -> Candidat
     store.candidates[candidate_id] = updated
     return updated
 
+
 def delete_candidate(*, candidate_id: int) -> None:
     """Delete a candidate. Raise NotFoundError if it does not exist."""
     get_candidate(candidate_id=candidate_id)
+
+    if any(app.candidate_id == candidate_id for app in store.applications.values()):
+        raise ConflictError(
+            code="candidate_has_applications",
+            message=f"Candidate {candidate_id} has applications",
+        )
     del store.candidates[candidate_id]
