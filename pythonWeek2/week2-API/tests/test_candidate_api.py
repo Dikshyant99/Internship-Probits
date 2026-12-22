@@ -188,3 +188,26 @@ def test_deleted_candidate_email_can_be_reused(client: TestClient) -> None:
     assert delete_response.status_code == 204
     response = client.post("/candidates", json=NEW_CANDIDATE)
     assert response.status_code == 201
+
+
+def test_delete_candidate_with_applications_returns_409(client: TestClient) -> None:
+    candidate = create_candidate(client=client)
+    job_response = client.post(
+        "/jobs",
+        json={
+            "title": "Backend Engineer",
+            "description": "Build APIs",
+            "location": "Kathmandu",
+        },
+    )
+    assert job_response.status_code == 201
+    application_response = client.post(
+        "/applications",
+        json={"job_id": job_response.json()["id"], "candidate_id": candidate["id"]},
+    )
+    assert application_response.status_code == 201
+
+    response = client.delete(f"/candidates/{candidate['id']}")
+    assert_error(response=response, status=409, code="candidate_has_applications")
+    # The candidate must still be there
+    assert client.get(f"/candidates/{candidate['id']}").json() == candidate
