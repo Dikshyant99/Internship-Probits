@@ -1,91 +1,109 @@
-from enum import Enum
+"""SQLAlchemy models: one class per database table."""
 
-from pydantic import BaseModel, EmailStr, Field
+from datetime import datetime
 
-
-class JobStatus(str, Enum):
-    OPEN = "open"
-    CLOSED = "closed"
-
-
-class JobCreate(BaseModel):
-    """What client sends to create a job"""
-
-    title: str = Field(max_length=100, min_length=1)
-    description: str = Field(min_length=1)
-    location: str = Field(min_length=1)
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
-class JobUpdate(BaseModel):
-    """What client needs to change a job, every field is optional"""
-
-    title: str | None = Field(default=None, max_length=100, min_length=1)
-    description: str | None = Field(default=None, min_length=1)
-    location: str | None = Field(default=None, min_length=1)
-    status: JobStatus | None = None
+class Base(DeclarativeBase):
+    """Every table class inherits from this, so Alembic can find them all"""
 
 
-class Job(BaseModel):
-    """A job as api"""
+class JobRow(Base):
+    """A row in the jobs table"""
 
-    id: int
-    title: str
-    description: str
-    location: str
-    status: JobStatus
+    __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(title) BETWEEN 1 AND 100", name="ck_jobs_title_length"
+        ),
+        CheckConstraint("description <> ''", name="ck_jobs_description_not_empty"),
+        CheckConstraint("location <> ''", name="ck_jobs_location_not_empty"),
+        CheckConstraint("status IN ('open', 'closed')", name="ck_jobs_status"),
+    )
 
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(Text)
+    location: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="open")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
-class CandidateCreate(BaseModel):
-    """What the client sends to register a candidate"""
-
-    name: str = Field(min_length=1, max_length=100)
-    email: EmailStr
-    profile: str = Field(min_length=1)
-
-
-class CandidateUpdate(BaseModel):
-    """What the client sends to change a candidate, every field is optional"""
-
-    name: str | None = Field(default=None, min_length=1, max_length=100)
-    email: EmailStr | None = None
-    profile: str | None = Field(default=None, min_length=1)
-
-
-class Candidate(BaseModel):
-    """A candidate as the API returns it"""
-
-    id: int
-    name: str
-    email: EmailStr
-    profile: str
+    # One job has many applications.
+    applications: Mapped[list["ApplicationRow"]] = relationship(
+        back_populates="job", passive_deletes="all"
+    )
 
 
-class Stage(str, Enum):
-    APPLIED = "applied"
-    SCREENING = "screening"
-    INTERVIEW = "interview"
-    OFFER = "offer"
-    HIRED = "hired"
-    REJECTED = "rejected"
+class CandidateRow(Base):
+    """A row in the candidates table"""
+
+    __tablename__ = "candidates"
+    __table_args__ = (
+        CheckConstraint(
+            "char_length(name) BETWEEN 1 AND 100", name="ck_candidates_name_length"
+        ),
+        CheckConstraint("profile <> ''", name="ck_candidates_profile_not_empty"),
+        UniqueConstraint("email", name="uq_candidates_email"),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    email: Mapped[str] = mapped_column(Text)
+    profile: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    # One candidate has many applications.
+    applications: Mapped[list["ApplicationRow"]] = relationship(
+        back_populates="candidate", passive_deletes="all"
+    )
 
 
-class ApplicationCreate(BaseModel):
-    """What the client sends to apply for a job"""
+class ApplicationRow(Base):
+    """A row in the applications table: links one candidate to one job"""
 
-    job_id: int
-    candidate_id: int
+    __tablename__ = "applications"
+    __table_args__ = (
+        CheckConstraint(
+            "stage IN ('applied', 'screening', 'interview',"
+            " 'offer', 'hired', 'rejected')",
+            name="ck_applications_stage",
+        ),
+        # A candidate cannot apply to the same job twice.
+        UniqueConstraint(
+            "candidate_id", "job_id", name="uq_applications_candidate_job"
+        ),
+    )
 
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    # index=True creates ix_applications_job_id.
+    job_id: Mapped[int] = mapped_column(
+        ForeignKey("jobs.id", name="fk_applications_job", ondelete="RESTRICT"),
+        index=True,
+    )
+    candidate_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "candidates.id", name="fk_applications_candidate", ondelete="RESTRICT"
+        )
+    )
+    stage: Mapped[str] = mapped_column(Text, server_default="applied")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
-class ApplicationUpdate(BaseModel):
-    """What the client sends to move an application to a new stage"""
-
-    stage: Stage
-
-
-class Application(BaseModel):
-    """An application as the API returns it"""
-
-    id: int
-    job_id: int
-    candidate_id: int
-    stage: Stage
+    # The job and candidate this application points to.
+    job: Mapped["JobRow"] = relationship(back_populates="applications")
+    candidate: Mapped["CandidateRow"] = relationship(back_populates="applications")

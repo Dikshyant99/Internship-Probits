@@ -19,4 +19,4 @@ while True:
             "\r\n"  # the blank line
         )
         connection.sendall(head.encode()+body)
-        
+ 
