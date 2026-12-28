@@ -65,3 +65,6 @@ CREATE TABLE applications (
 
     -- Rule: a candidate cannot apply to the same job twice.
     CONSTRAINT uq_applications_candidate_job UNIQUE (candidate_id, job_id));
+
+-- Speeds up finding all applications for one job.
+CREATE INDEX ix_applications_job_id ON applications (job_id);
