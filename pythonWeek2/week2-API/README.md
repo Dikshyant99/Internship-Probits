@@ -62,7 +62,29 @@ This creates the tables, or updates them to the newest version:
 uv run alembic upgrade head
 ```
 
-To undo the last migration, run `uv run alembic downgrade -1`.
+The migrations so far, in order:
+
+| Migration | What it does |
+|---|---|
+| `66c7b7907817` create ats tables | Creates `jobs`, `candidates` and `applications`, with their constraints and the `job_id` index |
+| `484d80c98605` add salary_range to jobs | Adds an optional `salary_range` column to `jobs` |
+
+`salary_range` is only in the database for now. The API does not return it, so
+clients see the same API as before.
+
+To check that the models and the database match, run `uv run alembic check`.
+
+### Changing the tables
+
+Never change the tables by hand. Use a migration:
+
+1. Change `src/week2_api/models.py`.
+2. Run `uv run alembic revision --autogenerate -m "what changed"`.
+3. Read the new file in `migrations/versions`.
+4. Run `uv run alembic upgrade head`.
+
+`uv run alembic downgrade -1` undoes the last migration. It also deletes the data
+in any table or column that the migration added.
 
 ## 5. Start the API
 
@@ -107,6 +129,14 @@ each other or the data in `ats`.
 Two rules stay in Python. An application cannot skip a stage, because a CHECK
 constraint sees only the new value and not the old one. A candidate cannot apply
 to a closed job, because that rule needs a value from another table.
+
+## Indexes
+
+PostgreSQL creates an index for every primary key and `UNIQUE` constraint, but not
+for foreign keys. Listing the applications for one job searches by `job_id`, so
+that column has its own index, `ix_applications_job_id`. The index behind
+`uq_applications_candidate_job` does not help much there, because it is sorted by
+`candidate_id` first.
 
 ## Why the data survives a restart
 

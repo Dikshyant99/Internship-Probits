@@ -1,6 +1,8 @@
 """SQLAlchemy models: one class per database table."""
 
 from datetime import datetime
+from pgvector.sqlalchemy import Vector
+from week2_api.embedding import DIMENSIONS
 
 from sqlalchemy import (
     CheckConstraint,
@@ -36,6 +38,7 @@ class JobRow(Base):
     description: Mapped[str] = mapped_column(Text)
     location: Mapped[str] = mapped_column(Text)
     salary_range: Mapped[str | None] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
     status: Mapped[str] = mapped_column(Text, server_default="open")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -63,6 +66,7 @@ class CandidateRow(Base):
     name: Mapped[str] = mapped_column(Text)
     email: Mapped[str] = mapped_column(Text)
     profile: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
