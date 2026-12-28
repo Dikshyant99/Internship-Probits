@@ -1,45 +1,66 @@
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from week2_api.db import broken_constraint
 from week2_api.errors import ConflictError, NotFoundError
-from week2_api.models import Job, JobCreate, JobStatus, JobUpdate
-from week2_api.store import store
+from week2_api.models import JobRow
+from week2_api.schemas import Job, JobCreate, JobStatus, JobUpdate
 
 
-def list_jobs(*, status: JobStatus | None = None) -> list[Job]:
-    """Return all jobs, or only those with the given status."""
-    all_jobs = list(store.jobs.values())
-    if status is None:
-        return all_jobs
-    return [job for job in all_jobs if job.status == status]
+def to_job(*, row: JobRow) -> Job:
+    """Turn a database row into the Job the API returns."""
+    return Job.model_validate(row, from_attributes=True)
 
 
-def get_job(*, job_id: int) -> Job:
-    """Return one job. Raise NotFoundError if it does not exist."""
-    if job_id not in store.jobs:
+def get_job_row(*, session: Session, job_id: int) -> JobRow:
+    """Return one row. Raise NotFoundError if it does not exist."""
+    row = session.get(JobRow, job_id)
+    if row is None:
         raise NotFoundError(code="job_not_found", message=f"Job {job_id} not found")
-    return store.jobs[job_id]
+    return row
 
 
-def create_job(*, data: JobCreate) -> Job:
+def list_jobs(*, session: Session, status: JobStatus | None = None) -> list[Job]:
+    """Return all jobs, or only those with the given status."""
+    query = select(JobRow).order_by(JobRow.id)
+    if status is not None:
+        query = query.where(JobRow.status == status.value)
+    return [to_job(row=row) for row in session.scalars(query)]
+
+
+def get_job(*, session: Session, job_id: int) -> Job:
+    """Return one job. Raise NotFoundError if it does not exist."""
+    return to_job(row=get_job_row(session=session, job_id=job_id))
+
+
+def create_job(*, session: Session, data: JobCreate) -> Job:
     """Create a job. New jobs are always open."""
-    job = Job(id=store.next_job_id(), status=JobStatus.OPEN, **data.model_dump())
-    store.jobs[job.id] = job
-    return job
+    row = JobRow(**data.model_dump(), status=JobStatus.OPEN.value)
+    session.add(row)
+    session.commit()
+    return to_job(row=row)
 
 
-def update_job(*, job_id: int, changes: JobUpdate) -> Job:
+def update_job(*, session: Session, job_id: int, changes: JobUpdate) -> Job:
     """Change only the fields that were sent."""
-    job = get_job(job_id=job_id)
-    sent = changes.model_dump(exclude_unset=True, exclude_none=True)
-    updated = job.model_copy(update=sent)
-    store.jobs[job_id] = updated
-    return updated
+    row = get_job_row(session=session, job_id=job_id)
+    sent = changes.model_dump(mode="json", exclude_unset=True, exclude_none=True)
+    for field, value in sent.items():
+        setattr(row, field, value)
+    session.commit()
+    return to_job(row=row)
 
 
-def delete_job(*, job_id: int) -> None:
-    """Delete a job. Raise NotFoundError if it does not exist."""
-    get_job(job_id=job_id)
-
-    if any(app.job_id == job_id for app in store.applications.values()):
-        raise ConflictError(
-            code="job_has_applications", message=f"Job {job_id} has applications"
-        )
-    del store.jobs[job_id]
+def delete_job(*, session: Session, job_id: int) -> None:
+    """Delete a job. The database refuses if the job has applications."""
+    session.delete(get_job_row(session=session, job_id=job_id))
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        if broken_constraint(exc=exc) == "fk_applications_job":
+            raise ConflictError(
+                code="job_has_applications", message=f"Job {job_id} has applications"
+            ) from exc
+        raise
