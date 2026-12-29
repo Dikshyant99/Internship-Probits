@@ -1,10 +1,11 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request,Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
 
 from week2_api.db import get_session
 from week2_api.errors import AppError, ConflictError, NotFoundError
@@ -19,10 +20,12 @@ from week2_api.schemas import (
     JobCreate,
     JobStatus,
     JobUpdate,
+    Match
 )
 from week2_api.services import application as applications_service
 from week2_api.services import candidate as candidates_service
 from week2_api.services import jobs as jobs_service
+from week2_api.services import matches as matches_service
 
 app = FastAPI(title="ATS API")
 
@@ -181,3 +184,15 @@ def list_applications_for_job(*, session: SessionDep, job_id: int) -> list[Appli
     return applications_service.list_applications_for_job(
         session=session, job_id=job_id
     )
+# ---------- Matches ----------
+
+
+@app.get("/jobs/{job_id}/matches")
+# Decorator: "when a client sends GET /jobs/<number>/matches, run the function below."
+def list_matches(
+    *,
+    session: SessionDep,
+    job_id: int,
+    limit: Annotated[int, Query(ge=1, le=50)] = 5,
+) -> list[Match]:
+    return matches_service.list_matches(session=session, job_id=job_id, limit=limit)

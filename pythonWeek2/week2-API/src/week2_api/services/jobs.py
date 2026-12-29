@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from week2_api import embedding
 from week2_api.db import broken_constraint
 from week2_api.errors import ConflictError, NotFoundError
 from week2_api.models import JobRow
@@ -21,6 +22,11 @@ def get_job_row(*, session: Session, job_id: int) -> JobRow:
     return row
 
 
+def embed_job(*, row: JobRow) -> None:
+    """Store numbers that capture what the job is about."""
+    row.embedding = embedding.embed(f"{row.title}\n{row.description}")
+
+
 def list_jobs(*, session: Session, status: JobStatus | None = None) -> list[Job]:
     """Return all jobs, or only those with the given status."""
     query = select(JobRow).order_by(JobRow.id)
@@ -37,6 +43,7 @@ def get_job(*, session: Session, job_id: int) -> Job:
 def create_job(*, session: Session, data: JobCreate) -> Job:
     """Create a job. New jobs are always open."""
     row = JobRow(**data.model_dump(), status=JobStatus.OPEN.value)
+    embed_job(row=row)
     session.add(row)
     session.commit()
     return to_job(row=row)
@@ -48,6 +55,9 @@ def update_job(*, session: Session, job_id: int, changes: JobUpdate) -> Job:
     sent = changes.model_dump(mode="json", exclude_unset=True, exclude_none=True)
     for field, value in sent.items():
         setattr(row, field, value)
+        # Only these two fields are in the embedding, so only they can change it.
+    if "title" in sent or "description" in sent:
+        embed_job(row=row)
     session.commit()
     return to_job(row=row)
 

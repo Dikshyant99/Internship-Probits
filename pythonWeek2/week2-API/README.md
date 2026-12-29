@@ -143,3 +143,22 @@ that column has its own index, `ix_applications_job_id`. The index behind
 PostgreSQL saves every committed change to disk, so the rows are still there
 after `docker restart ats-db` or after the API restarts. In week 2 the data was
 in Python's memory, which is cleared every time the server stops.
+
+
+## Matching: three results that looked wrong
+
+The job was "Backend Engineer: build and maintain APIs with Python, FastAPI and
+PostgreSQL". Scores come from `GET /jobs/{job_id}/matches`.
+
+1. **Chandra came 2nd (0.74) with "I have no experience with Python, FastAPI or
+   PostgreSQL".** The profile names the same tools as the job. The model notices
+   the shared topic, but mostly misses that "no" reverses the meaning.
+2. **Eshan came 3rd (0.65), but is a recruiter.** The profile mentions backend
+   engineers, Python and FastAPI. The model measures what a text is about, not
+   whether the person has those skills.
+3. **Hari came 7th (0.06), but is a backend developer who uses Python and
+   FastAPI.** The profile is in Nepali, and the model was trained mainly on
+   English, so it could not see the match.
+
+A score shows how similar two texts are, not whether a person is suitable. A
+person must always check the ranking.

@@ -7,9 +7,26 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
+from week2_api import embedding
 from week2_api.config import settings
 from week2_api.db import get_session
 from week2_api.main import app
+
+
+def fake_embed(text: str) -> list[float]:
+    """Stand in for the real model: texts with the same keywords get close vectors."""
+    vector = [0.0] * embedding.DIMENSIONS
+    vector[0] = 1.0  # never all zeros, because then there is no direction
+    for position, keyword in enumerate(["python", "sql", "chef"], start=1):
+        if keyword in text.lower():
+            vector[position] = 1.0
+    return vector
+
+
+@pytest.fixture(autouse=True)
+# autouse=True means every test uses the fake, so no test loads the slow model.
+def use_fake_embed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embedding, "embed", fake_embed)
 
 
 @pytest.fixture(scope="session")

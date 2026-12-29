@@ -1,9 +1,8 @@
 """SQLAlchemy models: one class per database table."""
 
 from datetime import datetime
-from pgvector.sqlalchemy import Vector
-from week2_api.embedding import DIMENSIONS
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -14,6 +13,8 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from week2_api.embedding import DIMENSIONS
 
 
 class Base(DeclarativeBase):
@@ -45,7 +46,7 @@ class JobRow(Base):
     )
 
     # One job has many applications.
-    applications: Mapped[list["ApplicationRow"]] = relationship(
+    applications: Mapped[list[ApplicationRow]] = relationship(
         back_populates="job", passive_deletes="all"
     )
 
@@ -72,7 +73,7 @@ class CandidateRow(Base):
     )
 
     # One candidate has many applications.
-    applications: Mapped[list["ApplicationRow"]] = relationship(
+    applications: Mapped[list[ApplicationRow]] = relationship(
         back_populates="candidate", passive_deletes="all"
     )
 
@@ -110,5 +111,5 @@ class ApplicationRow(Base):
     )
 
     # The job and candidate this application points to.
-    job: Mapped["JobRow"] = relationship(back_populates="applications")
-    candidate: Mapped["CandidateRow"] = relationship(back_populates="applications")
+    job: Mapped[JobRow] = relationship(back_populates="applications")
+    candidate: Mapped[CandidateRow] = relationship(back_populates="applications")

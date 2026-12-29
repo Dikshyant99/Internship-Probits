@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from week2_api import embedding
 from week2_api.db import broken_constraint
 from week2_api.errors import ConflictError, NotFoundError
 from week2_api.models import CandidateRow
@@ -21,6 +22,11 @@ def get_candidate_row(*, session: Session, candidate_id: int) -> CandidateRow:
             code="candidate_not_found", message=f"Candidate {candidate_id} not found"
         )
     return row
+
+
+def embed_candidate(*, row: CandidateRow) -> None:
+    """Store numbers that capture the profile. The name stays out, to be fair."""
+    row.embedding = embedding.embed(row.profile)
 
 
 def save_candidate(*, session: Session, email: str) -> None:
@@ -53,6 +59,7 @@ def get_candidate(*, session: Session, candidate_id: int) -> Candidate:
 def create_candidate(*, session: Session, data: CandidateCreate) -> Candidate:
     """Register a candidate. Two candidates cannot share an email."""
     row = CandidateRow(**data.model_dump())
+    embed_candidate(row=row)
     session.add(row)
     save_candidate(session=session, email=data.email)
     return to_candidate(row=row)
@@ -66,6 +73,8 @@ def update_candidate(
     sent = changes.model_dump(exclude_unset=True, exclude_none=True)
     for field, value in sent.items():
         setattr(row, field, value)
+    if "profile" in sent:
+        embed_candidate(row=row)
     save_candidate(session=session, email=row.email)
     return to_candidate(row=row)
 

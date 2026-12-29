@@ -89,3 +89,9 @@ class Application(BaseModel):
     job_id: int
     candidate_id: int
     stage: Stage
+    
+class Match(BaseModel):
+    """A candidate and how close their profile is to a job"""
+
+    candidate: Candidate
+    score: float
