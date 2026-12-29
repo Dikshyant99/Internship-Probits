@@ -1,11 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request,Query
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
-
 
 from week2_api.db import get_session
 from week2_api.errors import AppError, ConflictError, NotFoundError
@@ -20,7 +19,7 @@ from week2_api.schemas import (
     JobCreate,
     JobStatus,
     JobUpdate,
-    Match
+    Match,
 )
 from week2_api.services import application as applications_service
 from week2_api.services import candidate as candidates_service
@@ -184,6 +183,8 @@ def list_applications_for_job(*, session: SessionDep, job_id: int) -> list[Appli
     return applications_service.list_applications_for_job(
         session=session, job_id=job_id
     )
+
+
 # ---------- Matches ----------
 
 

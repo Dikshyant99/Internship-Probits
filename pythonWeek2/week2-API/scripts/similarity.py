@@ -11,7 +11,7 @@ SENTENCES = [
     "I hate working in teams",
     "Pastry chef in a busy hotel",
     "Accountant who prepares tax reports",
-    "म पाइथन डेभलपर हुँ",  
+    "म पाइथन डेभलपर हुँ",
     "It is raining in Kathmandu today",
 ]
 

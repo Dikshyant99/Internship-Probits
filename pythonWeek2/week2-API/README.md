@@ -68,6 +68,7 @@ The migrations so far, in order:
 |---|---|
 | `66c7b7907817` create ats tables | Creates `jobs`, `candidates` and `applications`, with their constraints and the `job_id` index |
 | `484d80c98605` add salary_range to jobs | Adds an optional `salary_range` column to `jobs` |
+| `bc0b828dd02f` add embeddings | Turns on the pgvector extension and adds an `embedding` column to `jobs` and `candidates` |
 
 `salary_range` is only in the database for now. The API does not return it, so
 clients see the same API as before.
@@ -94,6 +95,19 @@ uv run uvicorn week2_api.main:app --reload
 
 Open <http://127.0.0.1:8000/docs> to try the endpoints.
 
+The first time you create a job or candidate, the embedding model is downloaded, so
+that request is slow. After that, set `$env:HF_HUB_OFFLINE = "1"` before starting
+the API to skip the online checks.
+
+To try the matching with example data, run:
+
+```powershell
+uv run python scripts/add_examples.py
+```
+
+If there are rows from before the embeddings were added, fill them in with
+`uv run python scripts/fill_embeddings.py`.
+
 ## 6. Run the tests
 
 ```powershell
@@ -102,7 +116,16 @@ uv run pytest
 
 The tests build the tables in `ats_test` with the same migrations. Each test
 runs in a transaction that is rolled back at the end, so tests do not affect
-each other or the data in `ats`.
+each other or the data in `ats`. The tests use a fake `embed` function, so they
+never load the model.
+
+To check the code itself:
+
+```powershell
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src tests scripts
+```
 
 ## How the code is organised
 
@@ -112,6 +135,7 @@ each other or the data in `ats`.
 | `src/week2_api/services/` | Business rules. Each function receives a database session. |
 | `src/week2_api/schemas.py` | Pydantic models: the JSON the API receives and returns |
 | `src/week2_api/models.py` | SQLAlchemy models: the database tables |
+| `src/week2_api/embedding.py` | Turns a text into 384 numbers that capture its meaning |
 | `src/week2_api/db.py` | The database connection, and one session per request |
 | `src/week2_api/config.py` | Reads the environment variables |
 | `migrations/` | Alembic migrations: every change to the tables, in order |
@@ -144,6 +168,15 @@ PostgreSQL saves every committed change to disk, so the rows are still there
 after `docker restart ats-db` or after the API restarts. In week 2 the data was
 in Python's memory, which is cleared every time the server stops.
 
+## How the matching works
+
+When a job or candidate is created, or its text changes, the app stores an
+embedding: 384 numbers from the `all-MiniLM-L6-v2` model. A job uses its title and
+description. A candidate uses only the profile, because a name says nothing about
+skills and could bring in bias.
+
+`GET /jobs/{job_id}/matches` only compares stored embeddings, using cosine distance
+in PostgreSQL. It never runs the model during a search.
 
 ## Matching: three results that looked wrong
 
@@ -162,3 +195,17 @@ PostgreSQL". Scores come from `GET /jobs/{job_id}/matches`.
 
 A score shows how similar two texts are, not whether a person is suitable. A
 person must always check the ranking.
+
+## The N+1 problem
+
+`GET /jobs/{job_id}/applications` always sends 2 queries, however many
+applications there are. It returns only ids, so it never loads the candidates.
+A test checks this.
+
+`scripts/n_plus_one.py` shows what would happen if we also listed each
+candidate's name, with 50 applications:
+
+| | Queries |
+|---|---|
+| Before: load each candidate when it is needed | 51 |
+| After: load them together with `selectinload` | 2 |

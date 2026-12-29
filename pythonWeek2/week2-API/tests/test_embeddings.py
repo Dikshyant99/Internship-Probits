@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from week2_api.models import CandidateRow, JobRow
@@ -12,11 +13,10 @@ def saved_embedding(
     *, session: Session, table: type[JobRow | CandidateRow], row_id: int
 ) -> list[float]:
     """Helper: read the embedding that is really in the database."""
-    session.expire_all()
-    row = session.get(table, row_id)
-    assert row is not None
-    assert row.embedding is not None
-    return list(row.embedding)
+    query = select(table.embedding).where(table.id == row_id)
+    vector = session.scalar(query)
+    assert vector is not None
+    return list(vector)
 
 
 def test_new_job_gets_an_embedding(client: TestClient, session: Session) -> None:
