@@ -1,58 +1,94 @@
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from week2_api import embedding
+from week2_api.db import broken_constraint
 from week2_api.errors import ConflictError, NotFoundError
-from week2_api.models import Candidate, CandidateCreate, CandidateUpdate
-from week2_api.store import store
+from week2_api.models import CandidateRow
+from week2_api.schemas import Candidate, CandidateCreate, CandidateUpdate
 
 
-def list_candidates() -> list[Candidate]:
-    """Return all candidates."""
-    return list(store.candidates.values())
+def to_candidate(*, row: CandidateRow) -> Candidate:
+    """Turn a database row into the Candidate the API returns."""
+    return Candidate.model_validate(row, from_attributes=True)
 
 
-def get_candidate(*, candidate_id: int) -> Candidate:
-    """Return one candidate. Raise NotFoundError if it does not exist."""
-    if candidate_id not in store.candidates:
+def get_candidate_row(*, session: Session, candidate_id: int) -> CandidateRow:
+    """Return one row. Raise NotFoundError if it does not exist."""
+    row = session.get(CandidateRow, candidate_id)
+    if row is None:
         raise NotFoundError(
             code="candidate_not_found", message=f"Candidate {candidate_id} not found"
         )
-    return store.candidates[candidate_id]
+    return row
 
 
-def check_email_is_free(*, email: str, ignore_id: int | None = None) -> None:
-    """Raise ConflictError if another candidate already uses this email."""
-    for candidate in store.candidates.values():
-        if candidate.email == email and candidate.id != ignore_id:
+def embed_candidate(*, row: CandidateRow) -> None:
+    """Store numbers that capture the profile. The name stays out, to be fair."""
+    row.embedding = embedding.embed(row.profile)
+
+
+def save_candidate(*, session: Session, email: str) -> None:
+    """Commit. The database refuses if another candidate has this email."""
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        if broken_constraint(exc=exc) == "uq_candidates_email":
             raise ConflictError(
                 code="email_taken",
                 message=f"A candidate with email {email} already exists",
-            )
+            ) from exc
+        raise
 
 
-def create_candidate(*, data: CandidateCreate) -> Candidate:
+def list_candidates(*, session: Session) -> list[Candidate]:
+    """Return all candidates."""
+    query = select(CandidateRow).order_by(CandidateRow.id)
+    return [to_candidate(row=row) for row in session.scalars(query)]
+
+
+def get_candidate(*, session: Session, candidate_id: int) -> Candidate:
+    """Return one candidate. Raise NotFoundError if it does not exist."""
+    return to_candidate(
+        row=get_candidate_row(session=session, candidate_id=candidate_id)
+    )
+
+
+def create_candidate(*, session: Session, data: CandidateCreate) -> Candidate:
     """Register a candidate. Two candidates cannot share an email."""
-    check_email_is_free(email=data.email)
-    candidate = Candidate(id=store.next_candidate_id(), **data.model_dump())
-    store.candidates[candidate.id] = candidate
-    return candidate
+    row = CandidateRow(**data.model_dump())
+    embed_candidate(row=row)
+    session.add(row)
+    save_candidate(session=session, email=data.email)
+    return to_candidate(row=row)
 
 
-def update_candidate(*, candidate_id: int, changes: CandidateUpdate) -> Candidate:
+def update_candidate(
+    *, session: Session, candidate_id: int, changes: CandidateUpdate
+) -> Candidate:
     """Change only the fields that were sent."""
-    candidate = get_candidate(candidate_id=candidate_id)
-    if changes.email is not None:
-        check_email_is_free(email=changes.email, ignore_id=candidate_id)
+    row = get_candidate_row(session=session, candidate_id=candidate_id)
     sent = changes.model_dump(exclude_unset=True, exclude_none=True)
-    updated = candidate.model_copy(update=sent)
-    store.candidates[candidate_id] = updated
-    return updated
+    for field, value in sent.items():
+        setattr(row, field, value)
+    if "profile" in sent:
+        embed_candidate(row=row)
+    save_candidate(session=session, email=row.email)
+    return to_candidate(row=row)
 
 
-def delete_candidate(*, candidate_id: int) -> None:
-    """Delete a candidate. Raise NotFoundError if it does not exist."""
-    get_candidate(candidate_id=candidate_id)
-
-    if any(app.candidate_id == candidate_id for app in store.applications.values()):
-        raise ConflictError(
-            code="candidate_has_applications",
-            message=f"Candidate {candidate_id} has applications",
-        )
-    del store.candidates[candidate_id]
+def delete_candidate(*, session: Session, candidate_id: int) -> None:
+    """Delete a candidate. The database refuses if they have applications."""
+    session.delete(get_candidate_row(session=session, candidate_id=candidate_id))
+    try:
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        if broken_constraint(exc=exc) == "fk_applications_candidate":
+            raise ConflictError(
+                code="candidate_has_applications",
+                message=f"Candidate {candidate_id} has applications",
+            ) from exc
+        raise

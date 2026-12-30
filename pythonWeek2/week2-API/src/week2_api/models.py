@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -12,6 +13,8 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from week2_api.embedding import DIMENSIONS
 
 
 class Base(DeclarativeBase):
@@ -35,13 +38,15 @@ class JobRow(Base):
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     location: Mapped[str] = mapped_column(Text)
+    salary_range: Mapped[str | None] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
     status: Mapped[str] = mapped_column(Text, server_default="open")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
     # One job has many applications.
-    applications: Mapped[list["ApplicationRow"]] = relationship(
+    applications: Mapped[list[ApplicationRow]] = relationship(
         back_populates="job", passive_deletes="all"
     )
 
@@ -62,12 +67,13 @@ class CandidateRow(Base):
     name: Mapped[str] = mapped_column(Text)
     email: Mapped[str] = mapped_column(Text)
     profile: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(DIMENSIONS))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 
     # One candidate has many applications.
-    applications: Mapped[list["ApplicationRow"]] = relationship(
+    applications: Mapped[list[ApplicationRow]] = relationship(
         back_populates="candidate", passive_deletes="all"
     )
 
@@ -105,5 +111,5 @@ class ApplicationRow(Base):
     )
 
     # The job and candidate this application points to.
-    job: Mapped["JobRow"] = relationship(back_populates="applications")
-    candidate: Mapped["CandidateRow"] = relationship(back_populates="applications")
+    job: Mapped[JobRow] = relationship(back_populates="applications")
+    candidate: Mapped[CandidateRow] = relationship(back_populates="applications")

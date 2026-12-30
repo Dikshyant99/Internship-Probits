@@ -2,7 +2,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from httpx import Response
+from httpx2 import Response
 
 # The stages to go through, in order, to reach each stage from applied
 PATH_TO: dict[str, list[str]] = {

@@ -1,77 +1,19 @@
-Create table jobs(
-                id INTEGER GENERATED ALWAYS AS PRIMARY KEY,
-                title TEXT NOT NULL,
-                location TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT "OPEN",
-                created_at TIMESTAMPZ NOT NULL DEFAULT NOW());
+-- Week 3, Monday: SQL by hand.
+-- Run on EMPTY tables created by schema.sql (the ids below assume they start at 1).
 
-Create table jobs(
-            id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            title TEXT NOT NULL,
-            location TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT "OPEN",
-            created_at TIMESTAMPZ NOT NULL DEFAULT NOW());
-Create table jobs(
-            id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            title TEXT NOT NULL,
-            location TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT "OPEN",
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
-Create table jobs(
-            id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            title TEXT NOT NULL,
-            location TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'OPEN',
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
-\d jobs
-INSERT INTO jobs Values(1,"backend Engineer","Kathmandu","open","2026-12-01")
+-- ============ 1. INSERT ============
 
-SELECT id, title FROM jobs WHERE location = 'Kathmandu';
+INSERT INTO jobs (title, description, location, status, created_at) VALUES
+    ('Backend Engineer',  'Build APIs with Python and FastAPI',    'Kathmandu', 'open',   '2026-12-01'),
+    ('Data Analyst',      'Analyse hiring data with SQL',          'Pokhara',   'open',   '2026-12-05'),
+    ('QA Engineer',       'Write and run automated tests',         'Kathmandu', 'closed', '2026-12-08'),
+    ('Frontend Engineer', 'Build web pages with React',            'Lalitpur',  'open',   '2026-12-15'),
+    ('DevOps Engineer',   'Look after servers and deployments',    'Kathmandu', 'open',   '2026-12-20');
 
-INSERT INTO jobs Values(1,"backend Engineer","Kathmandu","open","2026-12-01");
-
-INSERT INTO jobs Values(1,'backend Engineer','Kathmandu','open','2026-12-01');
-
-INSERT INTO jobs Values('backend Engineer','Kathmandu','open','2026-12-01');
-
-INSERT INTO jobs(title , location,status,created_at) Values('backend Engineer','Kathmandu','open','2026-12-01');
-Select * from jobs where location = 'Kathmandu';
-
-INSERT INTO jobs (title, location, status, created_at) VALUES('Data Analyst',      'Pokhara',   'open',   '2026-12-05'),
-    ('QA Engineer',       'Kathmandu', 'closed', '2026-12-08'),
-    ('Frontend Engineer', 'Lalitpur',  'open',   '2026-12-15'),
-    ('DevOps Engineer',   'Kathmandu', 'open',   '2026-12-20');
-select * from jobs;
-\dt
-\djobs
-\d jobs
-
-select * from jobs;
-\dt
-\djobs
-\d jobs
-Select id, title from jobs where status = 'open';
-select id , title from jobs ORDER BY created_at DESC LIMIT;
-select id , title from jobs ORDER BY created_at DESC LIMIT 1;
-select location , COUNT(*) from jobs GROUP BY location;
-
-CREATE TABLE candidates (
-    id    INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name  TEXT NOT NULL,
-    email TEXT NOT NULL
-);
-
-CREATE TABLE applications (
-    id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    job_id       INTEGER NOT NULL REFERENCES jobs (id),
-    candidate_id INTEGER NOT NULL REFERENCES candidates (id),
-    stage        TEXT NOT NULL DEFAULT 'applied'
-);
-
-INSERT INTO candidates (name, email) VALUES
-    ('Asha Rai',    'asha@example.com'),
-    ('Bikash Lama', 'bikash@example.com'),
-    ('Chandra Oli', 'chandra@example.com');
+INSERT INTO candidates (name, email, profile) VALUES
+    ('Asha Rai',    'asha@example.com',    'Python developer, 3 years of Django'),
+    ('Bikash Lama', 'bikash@example.com',  'Backend developer, FastAPI and PostgreSQL'),
+    ('Chandra Oli', 'chandra@example.com', 'Analyst who works with SQL and Excel');
 
 INSERT INTO applications (job_id, candidate_id, stage) VALUES
     (1, 1, 'applied'),
@@ -79,25 +21,55 @@ INSERT INTO applications (job_id, candidate_id, stage) VALUES
     (2, 3, 'applied'),
     (4, 1, 'applied');
 
-select application.id, jobs.title,application.stage
-FROM application
-JOIN jobs on jobs.id = applications.job_is;
-select applications.id, jobs.title,applications.stage
-FROM applications
-JOIN jobs on jobs.id = applications.job_is;
-select applications.id, jobs.title,applications.stage
+-- ============ 2. SELECT, WHERE, ORDER BY, LIMIT ============
+
+-- Every job.
+SELECT * FROM jobs;
+
+-- Which jobs are open?
+SELECT id, title FROM jobs WHERE status = 'open';
+
+-- Which job is the newest?
+SELECT id, title, created_at FROM jobs ORDER BY created_at DESC LIMIT 1;
+
+-- Which jobs are in Kathmandu?
+SELECT id, title FROM jobs WHERE location = 'Kathmandu';
+
+-- ============ 3. COUNT and GROUP BY ============
+
+-- How many jobs are there in each location?
+SELECT location, COUNT(*) AS job_count
+FROM jobs
+GROUP BY location
+ORDER BY job_count DESC, location;
+
+-- ============ 4. JOIN ============
+
+-- Each application with its job title and candidate name.
+SELECT applications.id, jobs.title, candidates.name, applications.stage
 FROM applications
 JOIN jobs ON jobs.id = applications.job_id
-JOIN candidates ON candidates.id = applications.candidate_id;
-select id, title,status from jobs where id=2;
-select  title,status from jobs where id=2;
-select id, title,status from jobs where id=2;
-update jobs set status = 'closed';
-select id, title,status from jobs where id=2;
-select * from applications
-select * from applications;
-Select * from applications;
-Delete FROM applications where id = 4;
-DELETE FROM jobs WHERE id = 1;
-\s
-(DAY ONE END)
+JOIN candidates ON candidates.id = applications.candidate_id
+ORDER BY applications.id;
+
+-- How many applications does each job have?
+-- LEFT JOIN keeps jobs with no applications, which show 0.
+SELECT jobs.id, jobs.title, COUNT(applications.id) AS application_count
+FROM jobs
+LEFT JOIN applications ON applications.job_id = jobs.id
+GROUP BY jobs.id, jobs.title
+ORDER BY jobs.id;
+
+-- ============ 5. UPDATE and DELETE (always with WHERE) ============
+
+-- Close one job.
+UPDATE jobs SET status = 'closed' WHERE id = 2;
+SELECT id, title, status FROM jobs WHERE id = 2;
+
+-- Move one application to the next stage.
+UPDATE applications SET stage = 'screening' WHERE id = 1;
+SELECT id, stage FROM applications WHERE id = 1;
+
+-- Delete one application.
+DELETE FROM applications WHERE id = 4;
+SELECT * FROM applications ORDER BY id;
