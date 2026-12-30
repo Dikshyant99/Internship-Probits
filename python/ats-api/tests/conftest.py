@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
-from week2_api import embedding
-from week2_api.config import settings
-from week2_api.db import get_session
-from week2_api.main import app
+from ats_api import embedding
+from ats_api.config import settings
+from ats_api.db import get_session
+from ats_api.main import app
 
 
 def fake_embed(text: str) -> list[float]:
@@ -50,7 +50,7 @@ def session(engine: Engine) -> Iterator[Session]:
         transaction = connection.begin()
         # Start empty, with ids from 1. The rollback below undoes this too.
         connection.execute(
-            text("TRUNCATE applications, candidates, jobs RESTART IDENTITY")
+            text("TRUNCATE applications, candidates, jobs RESTART IDENTITY CASCADE")
         )
         # create_savepoint: a commit() in the app does not end our transaction.
         with Session(

@@ -2,11 +2,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from week2_api import embedding
-from week2_api.db import broken_constraint
-from week2_api.errors import ConflictError, NotFoundError
-from week2_api.models import JobRow
-from week2_api.schemas import Job, JobCreate, JobStatus, JobUpdate
+from ats_api import embedding
+from ats_api.db import broken_constraint
+from ats_api.errors import ConflictError, NotFoundError
+from ats_api.models import JobRow
+from ats_api.schemas import Job, JobCreate, JobStatus, JobUpdate
 
 
 def to_job(*, row: JobRow) -> Job:

@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from week2_api.models import CandidateRow, JobRow
+from ats_api.models import CandidateRow, JobRow
 
 
 def create_job(*, client: TestClient, description: str = "Python and SQL") -> int:

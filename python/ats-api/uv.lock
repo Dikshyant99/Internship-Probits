@@ -2526,7 +2526,7 @@ wheels = [
 ]
 
 [[package]]
-name = "week2-api"
+name = "ats-api"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

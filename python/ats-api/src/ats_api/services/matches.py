@@ -1,11 +1,11 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from week2_api.errors import ConflictError
-from week2_api.models import CandidateRow
-from week2_api.schemas import Match
-from week2_api.services import candidate as candidates_service
-from week2_api.services import jobs as jobs_service
+from ats_api.errors import ConflictError
+from ats_api.models import CandidateRow
+from ats_api.schemas import Match
+from ats_api.services import candidate as candidates_service
+from ats_api.services import jobs as jobs_service
 
 
 def list_matches(*, session: Session, job_id: int, limit: int) -> list[Match]:

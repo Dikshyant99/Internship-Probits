@@ -1,9 +1,9 @@
 import pytest
 from sqlalchemy.orm import Session
 
-from week2_api.errors import NotFoundError
-from week2_api.schemas import Job, JobCreate, JobStatus, JobUpdate
-from week2_api.services import jobs as jobs_service
+from ats_api.errors import NotFoundError
+from ats_api.schemas import Job, JobCreate, JobStatus, JobUpdate
+from ats_api.services import jobs as jobs_service
 
 
 def make_job(*, session: Session, title: str = "Backend Engineer") -> Job:

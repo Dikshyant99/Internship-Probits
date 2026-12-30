@@ -3,8 +3,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from week2_api.config import settings
-from week2_api.models import Base
+from ats_api.config import settings
+from ats_api.models import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

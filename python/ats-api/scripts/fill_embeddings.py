@@ -2,10 +2,10 @@
 
 from sqlalchemy import select
 
-from week2_api.db import SessionLocal
-from week2_api.models import CandidateRow, JobRow
-from week2_api.services.candidate import embed_candidate
-from week2_api.services.jobs import embed_job
+from ats_api.db import SessionLocal
+from ats_api.models import CandidateRow, JobRow
+from ats_api.services.candidate import embed_candidate
+from ats_api.services.jobs import embed_job
 
 with SessionLocal() as session:
     jobs = session.scalars(select(JobRow).where(JobRow.embedding.is_(None))).all()

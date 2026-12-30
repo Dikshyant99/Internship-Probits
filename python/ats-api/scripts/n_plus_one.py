@@ -3,8 +3,8 @@
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session, selectinload
 
-from week2_api.db import engine
-from week2_api.models import ApplicationRow, CandidateRow, JobRow
+from ats_api.db import engine
+from ats_api.models import ApplicationRow, CandidateRow, JobRow
 
 queries: list[str] = []
 

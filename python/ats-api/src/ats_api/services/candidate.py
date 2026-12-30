@@ -2,11 +2,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from week2_api import embedding
-from week2_api.db import broken_constraint
-from week2_api.errors import ConflictError, NotFoundError
-from week2_api.models import CandidateRow
-from week2_api.schemas import Candidate, CandidateCreate, CandidateUpdate
+from ats_api import embedding
+from ats_api.db import broken_constraint
+from ats_api.errors import ConflictError, NotFoundError
+from ats_api.models import CandidateRow
+from ats_api.schemas import Candidate, CandidateCreate, CandidateUpdate
 
 
 def to_candidate(*, row: CandidateRow) -> Candidate:

@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from week2_api.models import CandidateRow, JobRow
+from ats_api.models import CandidateRow, JobRow
 
 # In the fake embedding, position 1 is "python" and position 2 is "sql".
 PYTHON = 1

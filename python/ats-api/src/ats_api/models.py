@@ -14,7 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from week2_api.embedding import DIMENSIONS
+from ats_api.embedding import DIMENSIONS
 
 
 class Base(DeclarativeBase):

@@ -2,18 +2,18 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from week2_api.db import broken_constraint
-from week2_api.errors import ConflictError, NotFoundError
-from week2_api.models import ApplicationRow
-from week2_api.schemas import (
+from ats_api.db import broken_constraint
+from ats_api.errors import ConflictError, NotFoundError
+from ats_api.models import ApplicationRow
+from ats_api.schemas import (
     Application,
     ApplicationCreate,
     ApplicationUpdate,
     JobStatus,
     Stage,
 )
-from week2_api.services import candidate as candidates_service
-from week2_api.services import jobs as jobs_service
+from ats_api.services import candidate as candidates_service
+from ats_api.services import jobs as jobs_service
 
 # For each stage, the stages an application may move to next.
 NEXT_STAGES: dict[Stage, set[Stage]] = {

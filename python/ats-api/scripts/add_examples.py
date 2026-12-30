@@ -2,11 +2,11 @@
 
 from sqlalchemy import select
 
-from week2_api.db import SessionLocal
-from week2_api.models import CandidateRow
-from week2_api.schemas import CandidateCreate, JobCreate
-from week2_api.services import candidate as candidates_service
-from week2_api.services import jobs as jobs_service
+from ats_api.db import SessionLocal
+from ats_api.models import CandidateRow
+from ats_api.schemas import CandidateCreate, JobCreate
+from ats_api.services import candidate as candidates_service
+from ats_api.services import jobs as jobs_service
 
 JOB = JobCreate(
     title="Backend Engineer",

@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from week2_api.config import settings
+from ats_api.config import settings
 
 engine = create_engine(settings.database_url)
 SessionLocal = sessionmaker(engine)

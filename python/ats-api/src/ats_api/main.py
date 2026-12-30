@@ -6,9 +6,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from week2_api.db import get_session
-from week2_api.errors import AppError, ConflictError, NotFoundError
-from week2_api.schemas import (
+from ats_api.db import get_session
+from ats_api.errors import AppError, ConflictError, NotFoundError
+from ats_api.schemas import (
     Application,
     ApplicationCreate,
     ApplicationUpdate,
@@ -21,10 +21,10 @@ from week2_api.schemas import (
     JobUpdate,
     Match,
 )
-from week2_api.services import application as applications_service
-from week2_api.services import candidate as candidates_service
-from week2_api.services import jobs as jobs_service
-from week2_api.services import matches as matches_service
+from ats_api.services import application as applications_service
+from ats_api.services import candidate as candidates_service
+from ats_api.services import jobs as jobs_service
+from ats_api.services import matches as matches_service
 
 app = FastAPI(title="ATS API")
 

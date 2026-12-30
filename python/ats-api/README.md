@@ -3,7 +3,7 @@
 An applicant tracking system (ATS): an API for jobs, candidates and
 applications. It is built with FastAPI, SQLAlchemy and PostgreSQL.
 
-Run every command below from this folder (`week2-API`), in PowerShell.
+Run every command below from this folder (`ats-api`), in PowerShell.
 
 ## What you need
 
@@ -79,7 +79,7 @@ To check that the models and the database match, run `uv run alembic check`.
 
 Never change the tables by hand. Use a migration:
 
-1. Change `src/week2_api/models.py`.
+1. Change `src/ats_api/models.py`.
 2. Run `uv run alembic revision --autogenerate -m "what changed"`.
 3. Read the new file in `migrations/versions`.
 4. Run `uv run alembic upgrade head`.
@@ -90,7 +90,7 @@ in any table or column that the migration added.
 ## 5. Start the API
 
 ```powershell
-uv run uvicorn week2_api.main:app --reload
+uv run uvicorn ats_api.main:app --reload
 ```
 
 Open <http://127.0.0.1:8000/docs> to try the endpoints.
@@ -131,13 +131,13 @@ uv run mypy src tests scripts
 
 | File | What it does |
 |---|---|
-| `src/week2_api/main.py` | Endpoints and HTTP errors. The only file that uses FastAPI. |
-| `src/week2_api/services/` | Business rules. Each function receives a database session. |
-| `src/week2_api/schemas.py` | Pydantic models: the JSON the API receives and returns |
-| `src/week2_api/models.py` | SQLAlchemy models: the database tables |
-| `src/week2_api/embedding.py` | Turns a text into 384 numbers that capture its meaning |
-| `src/week2_api/db.py` | The database connection, and one session per request |
-| `src/week2_api/config.py` | Reads the environment variables |
+| `src/ats_api/main.py` | Endpoints and HTTP errors. The only file that uses FastAPI. |
+| `src/ats_api/services/` | Business rules. Each function receives a database session. |
+| `src/ats_api/schemas.py` | Pydantic models: the JSON the API receives and returns |
+| `src/ats_api/models.py` | SQLAlchemy models: the database tables |
+| `src/ats_api/embedding.py` | Turns a text into 384 numbers that capture its meaning |
+| `src/ats_api/db.py` | The database connection, and one session per request |
+| `src/ats_api/config.py` | Reads the environment variables |
 | `migrations/` | Alembic migrations: every change to the tables, in order |
 
 ## Rules the database enforces
