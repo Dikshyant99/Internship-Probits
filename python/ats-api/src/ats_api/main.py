@@ -20,8 +20,11 @@ from ats_api.schemas import (
     JobStatus,
     JobUpdate,
     Match,
+    SignUp,
+    User,
 )
 from ats_api.services import application as applications_service
+from ats_api.services import auth as auth_service
 from ats_api.services import candidate as candidates_service
 from ats_api.services import jobs as jobs_service
 from ats_api.services import matches as matches_service
@@ -197,3 +200,10 @@ def list_matches(
     limit: Annotated[int, Query(ge=1, le=50)] = 5,
 ) -> list[Match]:
     return matches_service.list_matches(session=session, job_id=job_id, limit=limit)
+# ---------- Accounts ----------
+
+
+@app.post("/auth/signup", status_code=201)
+# Decorator: "when a client sends POST /auth/signup, run the function below."
+def sign_up(*, session: SessionDep, data: SignUp) -> User:
+    return auth_service.sign_up(session=session, data=data)

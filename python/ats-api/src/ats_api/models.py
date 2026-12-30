@@ -113,3 +113,33 @@ class ApplicationRow(Base):
     # The job and candidate this application points to.
     job: Mapped[JobRow] = relationship(back_populates="applications")
     candidate: Mapped[CandidateRow] = relationship(back_populates="applications")
+
+
+class UserRow(Base):
+    """A row in the users table: someone who can log in"""
+
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("role IN ('recruiter', 'candidate')", name="ck_users_role"),
+        # A candidate user has a profile, and a recruiter does not.
+        CheckConstraint(
+            "(role = 'candidate') = (candidate_id IS NOT NULL)",
+            name="ck_users_candidate_link",
+        ),
+        UniqueConstraint("email", name="uq_users_email"),
+        UniqueConstraint("candidate_id", name="uq_users_candidate"),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    email: Mapped[str] = mapped_column(Text)
+    password_hash: Mapped[str] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(Text)
+    # Deleting a candidate profile also deletes its login.
+    candidate_id: Mapped[int | None] = mapped_column(
+        ForeignKey("candidates.id", name="fk_users_candidate", ondelete="CASCADE")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    candidate: Mapped[CandidateRow | None] = relationship()

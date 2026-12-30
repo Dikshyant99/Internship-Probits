@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, SecretStr
 
 
 class JobStatus(str, Enum):
@@ -96,3 +96,27 @@ class Match(BaseModel):
 
     candidate: Candidate
     score: float
+
+
+class Role(str, Enum):
+    RECRUITER = "recruiter"
+    CANDIDATE = "candidate"
+
+
+class SignUp(BaseModel):
+    """What the client sends to create an account"""
+
+    email: EmailStr
+    # SecretStr shows ********** if it is ever printed or logged.
+    password: SecretStr = Field(min_length=8, max_length=128)
+    name: str = Field(min_length=1, max_length=100)
+    profile: str = Field(min_length=1)
+
+
+class User(BaseModel):
+    """A user as the API returns it. It has no password and no hash."""
+
+    id: int
+    email: EmailStr
+    role: Role
+    candidate_id: int | None
