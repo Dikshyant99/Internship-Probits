@@ -45,3 +45,36 @@ An API for an **applicant tracking system (ATS)**: post jobs, register candidate
 | `404` | Not Found: no job, candidate or application with that id |
 | `409` | Conflict: the request breaks a rule, such as applying twice or using a taken email |
 | `422` | Unprocessable Entity: invalid input or parameters |
+
+## Permissions
+
+"Own only" means a candidate can use it only for their own data.
+
+| Endpoint | Recruiter | Candidate | Not logged in |
+|---|---|---|---|
+| `POST /auth/signup` | allowed | allowed | allowed |
+| `POST /auth/login` | allowed | allowed | allowed |
+| `GET /me` | allowed | allowed | denied |
+| `GET /jobs` | allowed | allowed | denied |
+| `GET /jobs/{job_id}` | allowed | allowed | denied |
+| `POST /jobs` | allowed | denied | denied |
+| `PATCH /jobs/{job_id}` | allowed | denied | denied |
+| `DELETE /jobs/{job_id}` | allowed | denied | denied |
+| `GET /jobs/{job_id}/matches` | allowed | denied | denied |
+| `GET /candidates` | allowed | denied | denied |
+| `GET /candidates/{candidate_id}` | allowed | own only | denied |
+| `POST /candidates` | allowed | denied | denied |
+| `PATCH /candidates/{candidate_id}` | allowed | own only | denied |
+| `DELETE /candidates/{candidate_id}` | allowed | own only | denied |
+| `POST /applications` | allowed | own only | denied |
+| `GET /applications/{application_id}` | allowed | own only | denied |
+| `PATCH /applications/{application_id}` | allowed | denied | denied |
+| `GET /jobs/{job_id}/applications` | allowed | own only | denied |
+| `POST /applications/{application_id}/screening` | allowed | denied | denied |
+
+When a request is denied:
+
+- Not logged in: `401`
+- The wrong role: `403`
+- Someone else's data: `404`, the same as if it did not exist, so nobody can find out
+  which records exist
