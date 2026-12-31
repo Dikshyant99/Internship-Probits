@@ -6,8 +6,11 @@ class AppError(Exception):
         self.code = code  # short name for programs, e.g. "job_not_found"
         self.message = message  # explanation for people
 
+
 class UnauthorizedError(AppError):
     """We do not know who the client is."""
+
+
 class NotFoundError(AppError):
     """Something the client asked for does not exist."""
 

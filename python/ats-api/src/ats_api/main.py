@@ -3,11 +3,17 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ats_api.db import get_session
-from ats_api.errors import AppError, ConflictError, NotFoundError
+from ats_api.errors import (
+    AppError,
+    ConflictError,
+    NotFoundError,
+    UnauthorizedError,
+)
 from ats_api.schemas import (
     Application,
     ApplicationCreate,
@@ -21,6 +27,7 @@ from ats_api.schemas import (
     JobUpdate,
     Match,
     SignUp,
+    Token,
     User,
 )
 from ats_api.services import application as applications_service
@@ -34,6 +41,23 @@ app = FastAPI(title="ATS API")
 # Each request gets its own database session.
 SessionDep = Annotated[Session, Depends(get_session)]
 
+# Reads the token from the request, and adds the Authorize button to /docs.
+# auto_error=False means a missing token gives None, so we send our own error.
+token_reader = OAuth2PasswordBearer(tokenUrl="auth/login", auto_error=False)
+
+
+def get_current_user(
+    session: SessionDep, token: Annotated[str | None, Depends(token_reader)]
+) -> User:
+    """Return the user who sent the request, or raise a 401."""
+    if token is None:
+        raise UnauthorizedError(code="not_logged_in", message="Log in first")
+    return auth_service.get_user_from_token(session=session, token=token)
+
+
+# Any endpoint that asks for this needs a valid token.
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
 
 # ---------- Errors: every error has the same JSON shape ----------
 
@@ -45,6 +69,8 @@ def error_body(*, code: str, message: str) -> dict[str, dict[str, str]]:
 
 def status_for(*, exc: AppError) -> int:
     """Decide the HTTP status for a business error. Only this file knows HTTP."""
+    if isinstance(exc, UnauthorizedError):
+        return 401
     if isinstance(exc, NotFoundError):
         return 404
     if isinstance(exc, ConflictError):
@@ -58,6 +84,10 @@ async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=status_for(exc=exc),
         content=error_body(code=exc.code, message=exc.message),
+        # The HTTP standard asks for this header on every 401.
+        headers={"WWW-Authenticate": "Bearer"}
+        if isinstance(exc, UnauthorizedError)
+        else None,
     )
 
 
@@ -200,6 +230,8 @@ def list_matches(
     limit: Annotated[int, Query(ge=1, le=50)] = 5,
 ) -> list[Match]:
     return matches_service.list_matches(session=session, job_id=job_id, limit=limit)
+
+
 # ---------- Accounts ----------
 
 
@@ -207,3 +239,20 @@ def list_matches(
 # Decorator: "when a client sends POST /auth/signup, run the function below."
 def sign_up(*, session: SessionDep, data: SignUp) -> User:
     return auth_service.sign_up(session=session, data=data)
+
+
+@app.post("/auth/login")
+# Decorator: "when a client sends POST /auth/login, run the function below."
+def log_in(
+    *, session: SessionDep, form: Annotated[OAuth2PasswordRequestForm, Depends()]
+) -> Token:
+    # The login standard calls this field "username". We put the email in it.
+    return auth_service.log_in(
+        session=session, email=form.username, password=form.password
+    )
+
+
+@app.get("/me")
+# Decorator: "when a client sends GET /me, run the function below."
+def get_me(*, user: CurrentUser) -> User:
+    return user

@@ -120,3 +120,10 @@ class User(BaseModel):
     email: EmailStr
     role: Role
     candidate_id: int | None
+
+
+class Token(BaseModel):
+    """What login returns. The client sends access_token with every request."""
+
+    access_token: str
+    token_type: str = "bearer"

@@ -18,6 +18,8 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, password_hash: str) -> bool:
     return password_hasher.verify(password, password_hash)
+
+
 def create_token(*, user_id: int) -> str:
     """Make a signed token that says who the user is and when it expires."""
     expires = datetime.now(UTC) + timedelta(minutes=settings.token_minutes)
