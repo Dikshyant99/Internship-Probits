@@ -4,6 +4,7 @@ from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    ARRAY,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -143,3 +144,29 @@ class UserRow(Base):
     )
 
     candidate: Mapped[CandidateRow | None] = relationship()
+
+
+class ScreeningRow(Base):
+    """A row in the screenings table: what Claude said about one application"""
+
+    __tablename__ = "screenings"
+    __table_args__ = (
+        CheckConstraint("fit_score BETWEEN 1 AND 5", name="ck_screenings_fit_score"),
+        # An application is never screened twice.
+        UniqueConstraint("application_id", name="uq_screenings_application"),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    # Deleting an application also deletes its screening.
+    application_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "applications.id", name="fk_screenings_application", ondelete="CASCADE"
+        )
+    )
+    fit_score: Mapped[int]
+    summary: Mapped[str] = mapped_column(Text)
+    strengths: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    gaps: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

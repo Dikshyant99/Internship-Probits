@@ -127,3 +127,10 @@ class Token(BaseModel):
 
     access_token: str
     token_type: str = "bearer"
+
+
+class ScreeningResult(BaseModel):
+    fit_score: int = Field(ge=1, le=5)
+    summary: str
+    strengths: list[str]
+    gaps: list[str]

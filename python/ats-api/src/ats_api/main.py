@@ -1,5 +1,5 @@
 from typing import Annotated
-
+import logging
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -14,6 +14,8 @@ from ats_api.errors import (
     ForbiddenError,
     NotFoundError,
     UnauthorizedError,
+    BadAnswerError,
+    UnavailableError
 )
 from ats_api.schemas import (
     Application,
@@ -30,13 +32,20 @@ from ats_api.schemas import (
     SignUp,
     Token,
     User,
+    ScreeningResult
 )
 from ats_api.services import application as applications_service
 from ats_api.services import auth as auth_service
 from ats_api.services import candidate as candidates_service
 from ats_api.services import jobs as jobs_service
 from ats_api.services import matches as matches_service
+from ats_api.screening import screen
+from ats_api.services import screenings as screenings_service
 
+
+# Show our INFO messages in the terminal, such as how many tokens Claude used.
+
+logging.basicConfig(level=logging.INFO)
 app = FastAPI(title="ATS API")
 
 # Each request gets its own database session.
@@ -76,6 +85,10 @@ def status_for(*, exc: AppError) -> int:
         return 403
     if isinstance(exc, NotFoundError):
         return 404
+    if isinstance(exc,BadAnswerError):
+        return 502
+    if isinstance(exc,UnavailableError):
+        return 503
     if isinstance(exc, ConflictError):
         return 409
     return 400
@@ -266,7 +279,26 @@ def list_matches(
     return matches_service.list_matches(
         session=session, user=user, job_id=job_id, limit=limit
     )
+# ---------- Screening ----------
 
+
+def get_screen() -> screenings_service.Screener:
+    """Return the real screen(). The tests replace this with a fake."""
+    return screen
+
+
+@app.post("/applications/{application_id}/screening")
+# Decorator: "when a client sends POST /applications/<number>/screening, run this."
+def screen_application(
+    *,
+    session: SessionDep,
+    user: CurrentUser,
+    application_id: int,
+    screen: Annotated[screenings_service.Screener, Depends(get_screen)],
+) -> ScreeningResult:
+    return screenings_service.screen_application(
+        session=session, user=user, application_id=application_id, screen=screen
+    )
 
 # ---------- Accounts ----------
 

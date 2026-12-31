@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from ats_api.errors import ConflictError
 from ats_api.models import CandidateRow
-from ats_api.schemas import Match, User, Role
+from ats_api.schemas import Match, Role, User
 from ats_api.services import candidate as candidates_service
 from ats_api.services import jobs as jobs_service
 from ats_api.services.permissions import require_role

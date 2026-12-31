@@ -21,3 +21,10 @@ class NotFoundError(AppError):
 
 class ConflictError(AppError):
     """The request is valid but breaks a business rule."""
+    
+class BadAnswerError(AppError):
+    """Another service answered, but we cannot use the answer."""
+
+
+class UnavailableError(AppError):
+    """Another service we need did not answer."""

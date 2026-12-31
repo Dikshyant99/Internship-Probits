@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     # Signs the login tokens. Anyone who has it can log in as anyone.
     token_secret_key: SecretStr = Field(min_length=32)
     token_minutes: int = 30
+    anthropic_api_key: SecretStr | None = None
 
 
 settings = Settings()
