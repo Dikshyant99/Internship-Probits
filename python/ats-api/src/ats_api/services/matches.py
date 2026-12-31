@@ -3,14 +3,19 @@ from sqlalchemy.orm import Session
 
 from ats_api.errors import ConflictError
 from ats_api.models import CandidateRow
-from ats_api.schemas import Match
+from ats_api.schemas import Match, User, Role
 from ats_api.services import candidate as candidates_service
 from ats_api.services import jobs as jobs_service
+from ats_api.services.permissions import require_role
 
 
-def list_matches(*, session: Session, job_id: int, limit: int) -> list[Match]:
+def list_matches(
+    *, session: Session, user: User, job_id: int, limit: int
+) -> list[Match]:
     """Return the candidates closest to a job, best first."""
+    require_role(user=user, role=Role.RECRUITER)
     job = jobs_service.get_job_row(session=session, job_id=job_id)
+
     if job.embedding is None:
         raise ConflictError(
             code="job_has_no_embedding", message=f"Job {job_id} has no embedding yet"

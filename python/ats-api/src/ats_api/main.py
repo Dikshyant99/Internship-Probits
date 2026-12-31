@@ -11,6 +11,7 @@ from ats_api.db import get_session
 from ats_api.errors import (
     AppError,
     ConflictError,
+    ForbiddenError,
     NotFoundError,
     UnauthorizedError,
 )
@@ -71,6 +72,8 @@ def status_for(*, exc: AppError) -> int:
     """Decide the HTTP status for a business error. Only this file knows HTTP."""
     if isinstance(exc, UnauthorizedError):
         return 401
+    if isinstance(exc, ForbiddenError):
+        return 403
     if isinstance(exc, NotFoundError):
         return 404
     if isinstance(exc, ConflictError):
@@ -120,101 +123,131 @@ async def handle_http_error(
 
 
 # ---------- Endpoints: each one passes the work to the service ----------
-
-
 @app.get("/jobs")
 # Decorator: "when a client sends GET /jobs, run the function below."
-def list_jobs(*, session: SessionDep, status: JobStatus | None = None) -> list[Job]:
+def list_jobs(
+    *, session: SessionDep, user: CurrentUser, status: JobStatus | None = None
+) -> list[Job]:
     return jobs_service.list_jobs(session=session, status=status)
 
 
 @app.get("/jobs/{job_id}")
 # Decorator: "when a client sends GET /jobs/<number>, run the function below."
-def get_job(*, session: SessionDep, job_id: int) -> Job:
+def get_job(*, session: SessionDep, user: CurrentUser, job_id: int) -> Job:
     return jobs_service.get_job(session=session, job_id=job_id)
 
 
 @app.post("/jobs", status_code=201)
 # Decorator: "when a client sends POST /jobs, run the function below. Answer 201."
-def create_job(*, session: SessionDep, data: JobCreate) -> Job:
-    return jobs_service.create_job(session=session, data=data)
+def create_job(*, session: SessionDep, user: CurrentUser, data: JobCreate) -> Job:
+    return jobs_service.create_job(session=session, user=user, data=data)
 
 
 @app.patch("/jobs/{job_id}")
 # Decorator: "when a client sends PATCH /jobs/<number>, run the function below."
-def update_job(*, session: SessionDep, job_id: int, changes: JobUpdate) -> Job:
-    return jobs_service.update_job(session=session, job_id=job_id, changes=changes)
+def update_job(
+    *, session: SessionDep, user: CurrentUser, job_id: int, changes: JobUpdate
+) -> Job:
+    return jobs_service.update_job(
+        session=session, user=user, job_id=job_id, changes=changes
+    )
 
 
 @app.delete("/jobs/{job_id}", status_code=204)
 # Decorator: "when a client sends DELETE /jobs/<number>, run the function below.
 # Answer 204 with no body."
-def delete_job(*, session: SessionDep, job_id: int) -> None:
-    jobs_service.delete_job(session=session, job_id=job_id)
+def delete_job(*, session: SessionDep, user: CurrentUser, job_id: int) -> None:
+    jobs_service.delete_job(session=session, user=user, job_id=job_id)
 
 
 # ---------- Candidates ----------
 
 
 @app.get("/candidates")
-def list_candidates(*, session: SessionDep) -> list[Candidate]:
-    return candidates_service.list_candidates(session=session)
+def list_candidates(*, session: SessionDep, user: CurrentUser) -> list[Candidate]:
+    return candidates_service.list_candidates(session=session, user=user)
 
 
 @app.get("/candidates/{candidate_id}")
-def get_candidate(*, session: SessionDep, candidate_id: int) -> Candidate:
-    return candidates_service.get_candidate(session=session, candidate_id=candidate_id)
+def get_candidate(
+    *, session: SessionDep, user: CurrentUser, candidate_id: int
+) -> Candidate:
+    return candidates_service.get_candidate(
+        session=session, user=user, candidate_id=candidate_id
+    )
 
 
 @app.post("/candidates", status_code=201)
-def create_candidate(*, session: SessionDep, data: CandidateCreate) -> Candidate:
-    return candidates_service.create_candidate(session=session, data=data)
+def create_candidate(
+    *, session: SessionDep, user: CurrentUser, data: CandidateCreate
+) -> Candidate:
+    return candidates_service.create_candidate(session=session, user=user, data=data)
 
 
 @app.patch("/candidates/{candidate_id}")
 def update_candidate(
-    *, session: SessionDep, candidate_id: int, changes: CandidateUpdate
+    *,
+    session: SessionDep,
+    user: CurrentUser,
+    candidate_id: int,
+    changes: CandidateUpdate,
 ) -> Candidate:
     return candidates_service.update_candidate(
-        session=session, candidate_id=candidate_id, changes=changes
+        session=session, user=user, candidate_id=candidate_id, changes=changes
     )
 
 
 @app.delete("/candidates/{candidate_id}", status_code=204)
 # Decorator: "when a client sends DELETE /candidates/<number>, run the function below.
 # Answer 204 with no body."
-def delete_candidate(*, session: SessionDep, candidate_id: int) -> None:
-    candidates_service.delete_candidate(session=session, candidate_id=candidate_id)
+def delete_candidate(
+    *, session: SessionDep, user: CurrentUser, candidate_id: int
+) -> None:
+    candidates_service.delete_candidate(
+        session=session, user=user, candidate_id=candidate_id
+    )
 
 
 # ---------- Applications ----------
 
 
 @app.post("/applications", status_code=201)
-def create_application(*, session: SessionDep, data: ApplicationCreate) -> Application:
-    return applications_service.create_application(session=session, data=data)
+def create_application(
+    *, session: SessionDep, user: CurrentUser, data: ApplicationCreate
+) -> Application:
+    return applications_service.create_application(
+        session=session, user=user, data=data
+    )
 
 
 @app.get("/applications/{application_id}")
-def get_application(*, session: SessionDep, application_id: int) -> Application:
+def get_application(
+    *, session: SessionDep, user: CurrentUser, application_id: int
+) -> Application:
     return applications_service.get_application(
-        session=session, application_id=application_id
+        session=session, user=user, application_id=application_id
     )
 
 
 @app.patch("/applications/{application_id}")
 def move_application(
-    *, session: SessionDep, application_id: int, changes: ApplicationUpdate
+    *,
+    session: SessionDep,
+    user: CurrentUser,
+    application_id: int,
+    changes: ApplicationUpdate,
 ) -> Application:
     return applications_service.move_application(
-        session=session, application_id=application_id, changes=changes
+        session=session, user=user, application_id=application_id, changes=changes
     )
 
 
 @app.get("/jobs/{job_id}/applications")
-def list_applications_for_job(*, session: SessionDep, job_id: int) -> list[Application]:
+def list_applications_for_job(
+    *, session: SessionDep, user: CurrentUser, job_id: int
+) -> list[Application]:
     return applications_service.list_applications_for_job(
-        session=session, job_id=job_id
+        session=session, user=user, job_id=job_id
     )
 
 
@@ -226,10 +259,13 @@ def list_applications_for_job(*, session: SessionDep, job_id: int) -> list[Appli
 def list_matches(
     *,
     session: SessionDep,
+    user: CurrentUser,
     job_id: int,
     limit: Annotated[int, Query(ge=1, le=50)] = 5,
 ) -> list[Match]:
-    return matches_service.list_matches(session=session, job_id=job_id, limit=limit)
+    return matches_service.list_matches(
+        session=session, user=user, job_id=job_id, limit=limit
+    )
 
 
 # ---------- Accounts ----------

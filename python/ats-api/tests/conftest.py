@@ -11,6 +11,8 @@ from ats_api import embedding
 from ats_api.config import settings
 from ats_api.db import get_session
 from ats_api.main import app
+from ats_api.models import CandidateRow, UserRow
+from ats_api.security import create_token
 
 
 def fake_embed(text: str) -> list[float]:
@@ -61,8 +63,39 @@ def session(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
-def client(session: Session) -> Iterator[TestClient]:
-    """A fake browser. The app uses the test's session, not the real database."""
+def anonymous(session: Session) -> Iterator[TestClient]:
+    """A fake browser that is not logged in. It uses the test's session."""
     app.dependency_overrides[get_session] = lambda: session
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+def log_in_as(*, session: Session, user: UserRow) -> TestClient:
+    """Save a user and return a browser that sends their token every time."""
+    session.add(user)
+    session.commit()
+    token = create_token(user_id=user.id)
+    return TestClient(app, headers={"Authorization": f"Bearer {token}"})
+
+
+@pytest.fixture
+def client(session: Session, anonymous: TestClient) -> TestClient:
+    """A fake browser that is logged in as a recruiter."""
+    # Tests log in with a token, so this account needs no real password.
+    recruiter = UserRow(
+        email="recruiter@example.com", password_hash="none", role="recruiter"
+    )
+    return log_in_as(session=session, user=recruiter)
+
+
+@pytest.fixture
+def candidate_client(session: Session, anonymous: TestClient) -> TestClient:
+    """A fake browser that is logged in as a candidate with their own profile."""
+    profile = CandidateRow(name="Maya", email="maya@example.com", profile="Python")
+    maya = UserRow(
+        email="maya@example.com",
+        password_hash="none",
+        role="candidate",
+        candidate=profile,
+    )
+    return log_in_as(session=session, user=maya)

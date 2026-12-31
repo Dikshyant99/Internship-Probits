@@ -34,8 +34,8 @@ def test_wrong_password_does_not_verify() -> None:
 # ---------- Sign up ----------
 
 
-def test_signup_returns_201_without_password_or_hash(client: TestClient) -> None:
-    response = client.post("/auth/signup", json=NEW_USER)
+def test_signup_returns_201_without_password_or_hash(anonymous: TestClient) -> None:
+    response = anonymous.post("/auth/signup", json=NEW_USER)
     assert response.status_code == 201
     # Exactly these fields, so a password or hash can never slip in.
     assert response.json() == {
@@ -46,54 +46,49 @@ def test_signup_returns_201_without_password_or_hash(client: TestClient) -> None
     }
 
 
-def test_only_an_argon2_hash_is_stored(client: TestClient, session: Session) -> None:
-    client.post("/auth/signup", json=NEW_USER)
+def test_only_an_argon2_hash_is_stored(anonymous: TestClient, session: Session) -> None:
+    anonymous.post("/auth/signup", json=NEW_USER)
     stored = session.scalars(select(UserRow.password_hash)).one()
     assert stored.startswith("$argon2")
     assert PASSWORD not in stored
 
 
-def test_signup_creates_the_candidate_profile(client: TestClient) -> None:
-    user = client.post("/auth/signup", json=NEW_USER).json()
-    candidate = client.get(f"/candidates/{user['candidate_id']}").json()
-    assert candidate["name"] == "Asha Rai"
-    assert candidate["email"] == "asha@example.com"
+def test_signup_creates_the_candidate_profile(
+    anonymous: TestClient, session: Session
+) -> None:
+    user = anonymous.post("/auth/signup", json=NEW_USER).json()
+    candidate = session.scalars(select(CandidateRow)).one()
+    assert candidate.id == user["candidate_id"]
+    assert candidate.name == "Asha Rai"
+    assert candidate.email == "asha@example.com"
 
 
 def test_signup_twice_returns_409_even_with_capital_letters(
-    client: TestClient,
+    anonymous: TestClient,
 ) -> None:
-    assert client.post("/auth/signup", json=NEW_USER).status_code == 201
+    assert anonymous.post("/auth/signup", json=NEW_USER).status_code == 201
     again = {**NEW_USER, "email": "ASHA@example.com"}
-    response = client.post("/auth/signup", json=again)
+    response = anonymous.post("/auth/signup", json=again)
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "email_taken"
 
 
 def test_failed_signup_leaves_nothing_behind(
-    client: TestClient, session: Session
+    anonymous: TestClient, session: Session
 ) -> None:
-    client.post("/auth/signup", json=NEW_USER)
-    client.post("/auth/signup", json=NEW_USER)
+    anonymous.post("/auth/signup", json=NEW_USER)
+    anonymous.post("/auth/signup", json=NEW_USER)
     assert session.scalar(select(func.count()).select_from(UserRow)) == 1
     assert session.scalar(select(func.count()).select_from(CandidateRow)) == 1
 
 
-def test_client_cannot_choose_to_be_a_recruiter(client: TestClient) -> None:
-    response = client.post("/auth/signup", json={**NEW_USER, "role": "recruiter"})
+def test_client_cannot_choose_to_be_a_recruiter(anonymous: TestClient) -> None:
+    response = anonymous.post("/auth/signup", json={**NEW_USER, "role": "recruiter"})
     assert response.status_code == 201
     assert response.json()["role"] == "candidate"
 
 
-def test_short_password_returns_422_without_repeating_it(client: TestClient) -> None:
-    response = client.post("/auth/signup", json={**NEW_USER, "password": "abc123"})
+def test_short_password_returns_422_without_repeating_it(anonymous: TestClient) -> None:
+    response = anonymous.post("/auth/signup", json={**NEW_USER, "password": "abc123"})
     assert response.status_code == 422
     assert "abc123" not in response.text
-
-
-def test_deleting_the_candidate_deletes_the_login(
-    client: TestClient, session: Session
-) -> None:
-    user = client.post("/auth/signup", json=NEW_USER).json()
-    assert client.delete(f"/candidates/{user['candidate_id']}").status_code == 204
-    assert session.scalar(select(func.count()).select_from(UserRow)) == 0

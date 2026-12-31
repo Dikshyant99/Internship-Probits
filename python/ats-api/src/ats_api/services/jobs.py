@@ -6,7 +6,8 @@ from ats_api import embedding
 from ats_api.db import broken_constraint
 from ats_api.errors import ConflictError, NotFoundError
 from ats_api.models import JobRow
-from ats_api.schemas import Job, JobCreate, JobStatus, JobUpdate
+from ats_api.schemas import Job, JobCreate, JobStatus, JobUpdate, Role, User
+from ats_api.services.permissions import require_role
 
 
 def to_job(*, row: JobRow) -> Job:
@@ -40,8 +41,9 @@ def get_job(*, session: Session, job_id: int) -> Job:
     return to_job(row=get_job_row(session=session, job_id=job_id))
 
 
-def create_job(*, session: Session, data: JobCreate) -> Job:
+def create_job(*, session: Session, user: User, data: JobCreate) -> Job:
     """Create a job. New jobs are always open."""
+    require_role(user=user, role=Role.RECRUITER)
     row = JobRow(**data.model_dump(), status=JobStatus.OPEN.value)
     embed_job(row=row)
     session.add(row)
@@ -49,8 +51,9 @@ def create_job(*, session: Session, data: JobCreate) -> Job:
     return to_job(row=row)
 
 
-def update_job(*, session: Session, job_id: int, changes: JobUpdate) -> Job:
+def update_job(*, session: Session, user: User, job_id: int, changes: JobUpdate) -> Job:
     """Change only the fields that were sent."""
+    require_role(user=user, role=Role.RECRUITER)
     row = get_job_row(session=session, job_id=job_id)
     sent = changes.model_dump(mode="json", exclude_unset=True, exclude_none=True)
     for field, value in sent.items():
@@ -62,8 +65,9 @@ def update_job(*, session: Session, job_id: int, changes: JobUpdate) -> Job:
     return to_job(row=row)
 
 
-def delete_job(*, session: Session, job_id: int) -> None:
+def delete_job(*, session: Session, user: User, job_id: int) -> None:
     """Delete a job. The database refuses if the job has applications."""
+    require_role(user=user, role=Role.RECRUITER)
     session.delete(get_job_row(session=session, job_id=job_id))
     try:
         session.commit()

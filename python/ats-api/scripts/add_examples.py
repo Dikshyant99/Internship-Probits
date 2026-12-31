@@ -4,9 +4,14 @@ from sqlalchemy import select
 
 from ats_api.db import SessionLocal
 from ats_api.models import CandidateRow
-from ats_api.schemas import CandidateCreate, JobCreate
+from ats_api.schemas import CandidateCreate, JobCreate, Role, User
 from ats_api.services import candidate as candidates_service
 from ats_api.services import jobs as jobs_service
+
+# The services ask who is calling, and only recruiters may add these.
+RECRUITER = User(
+    id=0, email="script@example.com", role=Role.RECRUITER, candidate_id=None
+)
 
 JOB = JobCreate(
     title="Backend Engineer",
@@ -32,11 +37,11 @@ with SessionLocal() as session:
     ):
         raise SystemExit("The examples are already there")
 
-    job = jobs_service.create_job(session=session, data=JOB)
+    job = jobs_service.create_job(session=session, user=RECRUITER, data=JOB)
     for name, profile in CANDIDATES.items():
         data = CandidateCreate(
             name=name, email=f"{name.lower()}@example.com", profile=profile
         )
-        candidates_service.create_candidate(session=session, data=data)
+        candidates_service.create_candidate(session=session, user=RECRUITER, data=data)
 
     print(f"Done. Now open /jobs/{job.id}/matches?limit=8")

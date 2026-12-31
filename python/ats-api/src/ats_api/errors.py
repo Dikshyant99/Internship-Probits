@@ -11,6 +11,10 @@ class UnauthorizedError(AppError):
     """We do not know who the client is."""
 
 
+class ForbiddenError(AppError):
+    """We know who the client is, and they may not do this."""
+
+
 class NotFoundError(AppError):
     """Something the client asked for does not exist."""
 

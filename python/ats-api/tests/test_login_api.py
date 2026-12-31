@@ -4,8 +4,11 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
 from ats_api.config import settings
+from ats_api.models import UserRow
 from ats_api.security import create_token
 
 EMAIL = "asha@example.com"
@@ -48,13 +51,13 @@ def assert_401(*, response: Response, code: str) -> None:
 # ---------- Login ----------
 
 
-def test_login_returns_a_token_that_works(client: TestClient) -> None:
-    user_id = sign_up(client=client)
-    response = log_in(client=client)
+def test_login_returns_a_token_that_works(anonymous: TestClient) -> None:
+    user_id = sign_up(client=anonymous)
+    response = log_in(client=anonymous)
     assert response.status_code == 200
     assert response.json()["token_type"] == "bearer"
 
-    me = get_me(client=client, token=response.json()["access_token"])
+    me = get_me(client=anonymous, token=response.json()["access_token"])
     assert me.status_code == 200
     assert me.json() == {
         "id": user_id,
@@ -64,17 +67,17 @@ def test_login_returns_a_token_that_works(client: TestClient) -> None:
     }
 
 
-def test_login_ignores_capital_letters_in_the_email(client: TestClient) -> None:
-    sign_up(client=client)
-    assert log_in(client=client, email="ASHA@example.com").status_code == 200
+def test_login_ignores_capital_letters_in_the_email(anonymous: TestClient) -> None:
+    sign_up(client=anonymous)
+    assert log_in(client=anonymous, email="ASHA@example.com").status_code == 200
 
 
 def test_wrong_password_and_unknown_email_give_the_same_answer(
-    client: TestClient,
+    anonymous: TestClient,
 ) -> None:
-    sign_up(client=client)
-    wrong_password = log_in(client=client, password="moonflower42")
-    unknown_email = log_in(client=client, email="nobody@example.com")
+    sign_up(client=anonymous)
+    wrong_password = log_in(client=anonymous, password="moonflower42")
+    unknown_email = log_in(client=anonymous, email="nobody@example.com")
     assert_401(response=wrong_password, code="wrong_login")
     assert_401(response=unknown_email, code="wrong_login")
     assert wrong_password.json() == unknown_email.json()
@@ -89,38 +92,42 @@ def test_token_holds_only_the_user_id_and_the_expiry() -> None:
 # ---------- Bad tokens ----------
 
 
-def test_no_token_returns_401(client: TestClient) -> None:
-    assert_401(response=client.get("/me"), code="not_logged_in")
+def test_no_token_returns_401(anonymous: TestClient) -> None:
+    assert_401(response=anonymous.get("/me"), code="not_logged_in")
 
 
 def test_expired_token_returns_401(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    anonymous: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    user_id = sign_up(client=client)
+    user_id = sign_up(client=anonymous)
     monkeypatch.setattr(settings, "token_minutes", -1)
     token = create_token(user_id=user_id)
-    assert_401(response=get_me(client=client, token=token), code="invalid_token")
+    assert_401(response=get_me(client=anonymous, token=token), code="invalid_token")
 
 
-def test_token_with_one_character_changed_returns_401(client: TestClient) -> None:
-    token = create_token(user_id=sign_up(client=client))
+def test_token_with_one_character_changed_returns_401(anonymous: TestClient) -> None:
+    token = create_token(user_id=sign_up(client=anonymous))
     header, payload, signature = token.split(".")
     other = "A" if payload[5] != "A" else "B"
     changed = f"{header}.{payload[:5]}{other}{payload[6:]}.{signature}"
-    assert_401(response=get_me(client=client, token=changed), code="invalid_token")
+    assert_401(response=get_me(client=anonymous, token=changed), code="invalid_token")
 
 
-def test_token_signed_with_another_key_returns_401(client: TestClient) -> None:
-    user_id = sign_up(client=client)
+def test_token_signed_with_another_key_returns_401(anonymous: TestClient) -> None:
+    user_id = sign_up(client=anonymous)
     payload = {
         "sub": str(user_id),
         "exp": datetime.now(UTC) + timedelta(minutes=5),
     }
     token = jwt.encode(payload, "another-key-that-is-also-long-enough", "HS256")
-    assert_401(response=get_me(client=client, token=token), code="invalid_token")
+    assert_401(response=get_me(client=anonymous, token=token), code="invalid_token")
 
 
-def test_token_of_a_deleted_user_returns_401(client: TestClient) -> None:
-    token = create_token(user_id=sign_up(client=client))
-    assert client.delete("/candidates/1").status_code == 204
-    assert_401(response=get_me(client=client, token=token), code="invalid_token")
+def test_token_of_a_deleted_user_returns_401(
+    anonymous: TestClient, session: Session
+) -> None:
+    token = create_token(user_id=sign_up(client=anonymous))
+    assert get_me(client=anonymous, token=token).status_code == 200
+    session.execute(delete(UserRow))
+    session.commit()
+    assert_401(response=get_me(client=anonymous, token=token), code="invalid_token")
